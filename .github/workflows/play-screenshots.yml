@@ -1,0 +1,50 @@
+name: Play listing screenshots
+
+# One-off for the Google Play listing kit: runs the existing screenshot script
+# on a 16:9 phone (Pixel 2 profile, 1080x1920), which Play accepts as 9:16
+# screenshots, and commits the images back to this branch under
+# play-screenshots/ so they can be fetched with git. Lives only on this
+# working branch; not meant for master.
+on:
+  push:
+    branches: [claude/project-thread-sp7pjn]
+    paths:
+      - '.github/workflows/play-screenshots.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.38.1
+          channel: stable
+          cache: true
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: flutter pub get
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screenshots.dart -d emulator-5554
+      - name: Commit the screenshots to this branch
+        if: always()
+        run: |
+          mkdir -p play-screenshots
+          cp build/screenshots/*.png play-screenshots/ || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-screenshots
+          git commit -m "chore: Play listing screenshots (Pixel 2, 1080x1920) [skip ci]" || exit 0
+          git push origin HEAD:${GITHUB_REF_NAME}
