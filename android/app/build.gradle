@@ -12,7 +12,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.pachinko.pachinko_game"
+    namespace = "com.noatak.pachinko"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -26,8 +26,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.pachinko.pachinko_game"
+        // The Play listing's package name, picked by the owner (Noatak Enterprises).
+        // It cannot change once the app is published on Google Play.
+        applicationId = "com.noatak.pachinko"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
