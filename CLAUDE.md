@@ -31,7 +31,7 @@ There is no GitHub release, the version is 1.0.0+1, and a release build needs a 
 - **Leaderboard:** games_services 5.0.0 (Google Play Games Services) for the daily board, off while `GameConstants.dailyLeaderboardId` is empty; 5.0.0 is the last version that runs on Flutter 3.38
 - **Audio:** audioplayers in low-latency mode (Android's SoundPool), five sound effects, and in media player mode for the music; vibration through Flutter's `HapticFeedback`
 - **Graphics:** Custom Canvas painting
-- **Platform:** Android. `web/` is kept for the demo build (`flutter build web`, served from `build/web`). The repository has no project files for iOS or the desktop platforms; `flutter create --platforms=<name> .` adds one
+- **Platform:** Android, application ID and Kotlin package `com.noatak.pachinko` (`android/app/build.gradle`; Google Play does not allow it to change after the first upload). The Dart package is still `pachinko_game`, which only the imports see. `web/` is kept for the demo build (`flutter build web`, served from `build/web`). The repository has no project files for iOS or the desktop platforms; `flutter create --platforms=<name> .` adds one
 
 ## Project Structure
 ```

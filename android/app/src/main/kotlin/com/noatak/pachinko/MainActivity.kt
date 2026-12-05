@@ -1,4 +1,4 @@
-package com.pachinko.pachinko_game
+package com.noatak.pachinko
 
 import io.flutter.embedding.android.FlutterActivity
 
