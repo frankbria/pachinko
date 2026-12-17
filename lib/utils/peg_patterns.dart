@@ -56,52 +56,58 @@ class PegPatterns {
   static double gapTo(Peg peg, Vector2 position, double radius) =>
       (position - peg.position).length - radius - peg.radius;
 
+  /// Whether a pin at ([x], [y]) would stand in or beside the launch channel.
+  static bool _inLaunchChannel(double x, double y) =>
+      x > GameConstants.launchChannelStartX - 30 &&
+      y > GameConstants.launchChannelEndY &&
+      y < GameConstants.launchChannelStartY + 30;
+
+  /// Adds a pin at ([x], [y]) and its mirror image across
+  /// [GameConstants.centreLineX], or neither, if either would leave a ball too
+  /// little room or stand in the launch channel; a pin on the line is added
+  /// once. Every layout is built this way, so every board is symmetric.
+  static bool _addMirrored(List<Peg> pegs, double x, double y) {
+    const radius = GameConstants.pinRadius;
+    final mirrorX = 2 * GameConstants.centreLineX - x;
+    if (_inLaunchChannel(x, y) || _inLaunchChannel(mirrorX, y)) return false;
+    final pin = Peg(position: Vector2(x, y), radius: radius);
+    if (!leavesRoomForBall(pegs, pin.position, radius)) return false;
+    if ((mirrorX - x).abs() < 1e-6) {
+      pegs.add(pin);
+      return true;
+    }
+    final mirror = Vector2(mirrorX, y);
+    if (!leavesRoomForBall([...pegs, pin], mirror, radius)) return false;
+    pegs
+      ..add(pin)
+      ..add(Peg(position: mirror, radius: radius));
+    return true;
+  }
+
+  /// Pins scattered at random over the left half, each mirrored on the right.
   static List<Peg> generateRandomPattern(
       Random random, int levelNumber, double boardWidth, double boardHeight) {
     final pegs = <Peg>[];
-    final pegCount = 30 + (levelNumber * 3);
+    final pairCount = (30 + (levelNumber * 3)) ~/ 2;
     final lowestY = boardHeight -
         GameConstants.alongDifficulty(
             levelNumber,
             GameConstants.randomLayoutBottomMargin,
             GameConstants.randomLayoutBottomMarginHardest);
 
-    for (int i = 0; i < pegCount; i++) {
-      double x = 0, y = 0;
-      final pegRadius = 8.0 + random.nextDouble() * 4.0;
-      bool validPosition = false;
-      int attempts = 0;
-
-      while (!validPosition && attempts < 50) {
-        x = 60 + random.nextDouble() * (boardWidth - 120);
-        y = 120 + random.nextDouble() * (lowestY - 120);
-
-        // Check launch channel
-        final inLaunchChannel = x > GameConstants.launchChannelStartX - 30 &&
-            y > GameConstants.launchChannelEndY &&
-            y < GameConstants.launchChannelStartY + 30;
-
-        if (inLaunchChannel) {
-          attempts++;
-          continue;
-        }
-
-        validPosition = leavesRoomForBall(pegs, Vector2(x, y), pegRadius);
-        attempts++;
-      }
-
-      if (validPosition) {
-        final peg = Peg(
-          position: Vector2(x, y),
-          radius: pegRadius,
-        );
-        pegs.add(peg);
+    for (int i = 0; i < pairCount; i++) {
+      for (int attempts = 0; attempts < 50; attempts++) {
+        final x = 60 + random.nextDouble() * (GameConstants.centreLineX - 60);
+        final y = 120 + random.nextDouble() * (lowestY - 120);
+        if (_addMirrored(pegs, x, y)) break;
       }
     }
 
     return pegs;
   }
 
+  /// Rows of pins, each row shifted half a space from the one above, with a
+  /// pin on the centre line in every other row.
   static List<Peg> generateHexagonalPattern(
       Random random, int levelNumber, double boardWidth, double boardHeight) {
     final pegs = <Peg>[];
@@ -109,8 +115,6 @@ class PegPatterns {
         GameConstants.hexagonalSpacing, GameConstants.hexagonalSpacingHardest);
     final rowOffset = GameConstants.alongDifficulty(levelNumber,
         GameConstants.hexagonalRowStep, GameConstants.hexagonalRowStepHardest);
-    final jitter = GameConstants.alongDifficulty(levelNumber,
-        GameConstants.hexagonalJitter, GameConstants.hexagonalJitterHardest);
 
     const startY = 140.0;
     final endY = boardHeight - 200;
@@ -118,30 +122,18 @@ class PegPatterns {
 
     for (int row = 0; row < rows; row++) {
       final y = startY + (row * rowOffset);
-      final isEvenRow = row % 2 == 0;
-      final xOffset = isEvenRow ? 0.0 : hexSpacing / 2;
-
-      final startX = 80.0 + xOffset;
-      final endX = boardWidth - 80.0;
-      final pegsInRow = ((endX - startX) / hexSpacing).floor();
-
-      for (int col = 0; col < pegsInRow; col++) {
-        final x = startX + (col * hexSpacing);
-
-        // Check launch channel
-        final inLaunchChannel = x > GameConstants.launchChannelStartX - 30 &&
-            y > GameConstants.launchChannelEndY &&
-            y < GameConstants.launchChannelStartY + 30;
-
-        if (!inLaunchChannel) {
-          _addJitteredPeg(pegs, random, x, y, jitter);
-        }
+      final xOffset = row.isOdd ? hexSpacing / 2 : 0.0;
+      for (double x = GameConstants.centreLineX - xOffset;
+          x >= GameConstants.centreLineX - 120;
+          x -= hexSpacing) {
+        _addMirrored(pegs, x, y);
       }
     }
 
     return pegs;
   }
 
+  /// Rows that widen by one pin each, centred on the centre line.
   static List<Peg> generateTrianglePattern(
       Random random, int levelNumber, double boardWidth, double boardHeight) {
     final pegs = <Peg>[];
@@ -149,33 +141,20 @@ class PegPatterns {
         GameConstants.triangleSpacing, GameConstants.triangleSpacingHardest);
     final rowStep = GameConstants.alongDifficulty(levelNumber,
         GameConstants.triangleRowStep, GameConstants.triangleRowStepHardest);
-    final jitter = GameConstants.alongDifficulty(levelNumber,
-        GameConstants.triangleJitter, GameConstants.triangleJitterHardest);
     const startY = 150.0;
     final endY = boardHeight - 220;
-    final centerX = boardWidth / 2;
 
     int row = 0;
     double currentY = startY;
 
     while (currentY < endY) {
       final pegsInRow = row + 3; // Start with 3 pegs, increase each row
-      final totalWidth = (pegsInRow - 1) * spacing;
-      final startX = centerX - totalWidth / 2;
+      final startX = GameConstants.centreLineX - (pegsInRow - 1) * spacing / 2;
 
-      for (int i = 0; i < pegsInRow; i++) {
+      // The left half and the middle; the right half is their mirror
+      for (int i = 0; i < (pegsInRow + 1) ~/ 2; i++) {
         final x = startX + (i * spacing);
-
-        // Check bounds and launch channel
-        if (x > 60 && x < boardWidth - 60) {
-          final inLaunchChannel = x > GameConstants.launchChannelStartX - 30 &&
-              currentY > GameConstants.launchChannelEndY &&
-              currentY < GameConstants.launchChannelStartY + 30;
-
-          if (!inLaunchChannel) {
-            _addJitteredPeg(pegs, random, x, currentY, jitter);
-          }
-        }
+        if (x > 60) _addMirrored(pegs, x, currentY);
       }
 
       row++;
@@ -183,24 +162,6 @@ class PegPatterns {
     }
 
     return pegs;
-  }
-
-  /// Adds a peg near grid point ([x], [y]), moved by up to half of [jitter] on
-  /// each axis so the grid does not look perfect. The offset is drawn again if
-  /// it would close a gap, and the peg is left out if no draw fits.
-  static void _addJitteredPeg(
-      List<Peg> pegs, Random random, double x, double y, double jitter) {
-    for (int attempt = 0; attempt < 10; attempt++) {
-      final position = Vector2(
-        x + (random.nextDouble() - 0.5) * jitter,
-        y + (random.nextDouble() - 0.5) * jitter,
-      );
-      final pegRadius = 9.0 + random.nextDouble() * 2.0;
-      if (leavesRoomForBall(pegs, position, pegRadius)) {
-        pegs.add(Peg(position: position, radius: pegRadius));
-        return;
-      }
-    }
   }
 
   static List<Peg> getPatternForLevel(

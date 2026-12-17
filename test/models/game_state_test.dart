@@ -349,6 +349,83 @@ void main() {
   });
 
   group('Bonus Mechanics -', () {
+    group('the prize pegs\' window -', () {
+      /// The prize pegs must all be collected within a window of balls
+      /// leaving play, counted from the first collected; when it runs out,
+      /// the collected ones light again. That is what keeps the bonus rare
+      /// with the prize pegs inside the pins.
+      GameState collectedTwo() {
+        final state = GameState()..startNewGame(level: 1);
+        final prizes = state.currentLevel!.specialPegs;
+        prizes[0].onHit();
+        prizes[1].onHit();
+        return state;
+      }
+
+      void ballLeaves(GameState state) {
+        final ball = Ball(position: Vector2(200, 300));
+        state.launchBall(ball);
+        state.removeBall(ball);
+      }
+
+      test(
+          'given two collected, when the window\'s balls leave play, then the collected ones light again',
+          () {
+        final state = collectedTwo();
+        final prizes = state.currentLevel!.specialPegs;
+        for (var i = 1; i < GameConstants.prizeWindowBalls; i++) {
+          ballLeaves(state);
+          expect(prizes.where((peg) => peg.isCollected), hasLength(2),
+              reason: 'after $i balls');
+        }
+        ballLeaves(state);
+        expect(prizes.where((peg) => peg.isCollected), isEmpty);
+        expect(prizes.every((peg) => peg.isHighlighted), isTrue);
+      });
+
+      test('given none collected, then balls leaving play use no window', () {
+        final state = GameState()..startNewGame(level: 1);
+        final prizes = state.currentLevel!.specialPegs;
+        for (var i = 0; i < GameConstants.prizeWindowBalls + 1; i++) {
+          ballLeaves(state);
+        }
+        // A fresh window: the first collected one stays for its full window
+        prizes[0].onHit();
+        for (var i = 1; i < GameConstants.prizeWindowBalls; i++) {
+          ballLeaves(state);
+        }
+        expect(prizes[0].isCollected, isTrue);
+      });
+
+      test('given all collected, then they stay collected', () {
+        final state = GameState()..startNewGame(level: 1);
+        final prizes = state.currentLevel!.specialPegs;
+        for (final peg in prizes) {
+          peg.onHit();
+        }
+        for (var i = 0; i < GameConstants.prizeWindowBalls + 1; i++) {
+          ballLeaves(state);
+        }
+        expect(prizes.every((peg) => peg.isCollected), isTrue);
+      });
+
+      test(
+          'given a window partly used, when the level restarts, it is full again',
+          () {
+        final state = collectedTwo();
+        for (var i = 1; i < GameConstants.prizeWindowBalls; i++) {
+          ballLeaves(state);
+        }
+        state.resetLevel();
+        final prizes = state.currentLevel!.specialPegs;
+        prizes[0].onHit();
+        for (var i = 1; i < GameConstants.prizeWindowBalls; i++) {
+          ballLeaves(state);
+        }
+        expect(prizes[0].isCollected, isTrue);
+      });
+    });
+
     test(
         'given GameState level 1, when triggerSpecialBonus called, then adds 5 bonus balls',
         () {

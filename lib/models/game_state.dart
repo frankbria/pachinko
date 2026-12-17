@@ -6,6 +6,7 @@ import 'ball.dart';
 import 'board_feature.dart';
 import 'daily_board.dart';
 import 'level.dart';
+import 'peg.dart';
 import 'slot.dart';
 import 'confetti_particle.dart';
 import '../utils/constants.dart';
@@ -32,6 +33,11 @@ class GameState extends ChangeNotifier {
   final List<Ball> _activeBalls = [];
   GamePhase _phase = GamePhase.loading;
   bool _specialBonusTriggered = false;
+
+  /// Balls that have left play since the first prize peg of the set still
+  /// to finish was collected; at [GameConstants.prizeWindowBalls] the set
+  /// lights again.
+  int _prizeWindowUsed = 0;
   int _bonusBallsToAdd = 0;
   double _feverSecondsLeft = 0.0;
   int _feverPoints = 0;
@@ -128,6 +134,7 @@ class GameState extends ChangeNotifier {
     _paused = false;
     launcherBusy = false;
     _specialBonusTriggered = false;
+    _prizeWindowUsed = 0;
     _bonusBallsToAdd = 0;
     _feverPoints = 0;
     _tulipBalls = 0;
@@ -200,6 +207,7 @@ class GameState extends ChangeNotifier {
 
   void removeBall(Ball ball) {
     _activeBalls.remove(ball);
+    _spendPrizeWindow();
 
     // Check if all balls have finished falling
     if (_activeBalls.isEmpty) {
@@ -219,6 +227,21 @@ class GameState extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// A ball has left play. While some of the level's prize pegs are
+  /// collected and some are not, it uses up one ball of the window they must
+  /// all be won in; when the window is spent, the collected ones light again
+  /// and the set starts over. That window is what keeps the bonus rare.
+  void _spendPrizeWindow() {
+    final prizes = _currentLevel?.specialPegs ?? const <Peg>[];
+    final collected = prizes.where((peg) => peg.isCollected).length;
+    if (collected == 0 || collected == prizes.length) return;
+    if (++_prizeWindowUsed < GameConstants.prizeWindowBalls) return;
+    _prizeWindowUsed = 0;
+    for (final peg in prizes) {
+      peg.reset();
+    }
   }
 
   void triggerSpecialBonus() {
@@ -369,6 +392,7 @@ class GameState extends ChangeNotifier {
     _paused = false;
     launcherBusy = false;
     _specialBonusTriggered = false;
+    _prizeWindowUsed = 0;
     _bonusBallsToAdd = 0;
     _feverPoints = 0;
     _tulipBalls = 0;

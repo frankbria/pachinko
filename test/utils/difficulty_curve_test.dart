@@ -84,21 +84,15 @@ void main() {
       expect(hard.length, greaterThan(easy.length));
     });
 
-    test(
-        'given the hardest values, then pins are closer and more jittered than on level 1',
-        () {
+    test('given the hardest values, then pins are closer than on level 1', () {
       expect(GameConstants.hexagonalSpacingHardest,
           lessThan(GameConstants.hexagonalSpacing));
       expect(GameConstants.hexagonalRowStepHardest,
           lessThan(GameConstants.hexagonalRowStep));
-      expect(GameConstants.hexagonalJitterHardest,
-          greaterThan(GameConstants.hexagonalJitter));
       expect(GameConstants.triangleSpacingHardest,
           lessThan(GameConstants.triangleSpacing));
       expect(GameConstants.triangleRowStepHardest,
           lessThan(GameConstants.triangleRowStep));
-      expect(GameConstants.triangleJitterHardest,
-          greaterThan(GameConstants.triangleJitter));
     });
 
     test(

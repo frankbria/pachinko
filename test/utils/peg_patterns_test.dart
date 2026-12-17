@@ -110,8 +110,9 @@ void main() {
   });
 
   group('Patterns -', () {
-    /// Each pattern on its own, over many seeds: the jittered grids only
-    /// produce a narrow gap now and then, so the level tests alone could miss it.
+    /// Each pattern on its own, over many seeds and levels: a narrow gap
+    /// could come from one level's spacing, so the level tests alone could
+    /// miss it.
     final patterns = {
       'random': PegPatterns.generateRandomPattern,
       'hexagonal': PegPatterns.generateHexagonalPattern,

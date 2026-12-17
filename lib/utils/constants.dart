@@ -45,8 +45,8 @@ class GameConstants {
   static const double ballMass = 1.0;
 
   // Peg constants
-  static const double pegRadiusMin = 8.0;
-  static const double pegRadiusMax = 15.0;
+  /// Every regular pin's radius: one size, so the layouts read as designed.
+  static const double pinRadius = 10.0;
   static const double specialPegRadius = 15.0;
 
   /// Smallest gap, edge to edge, between two pegs or between a peg and a
@@ -130,34 +130,35 @@ class GameConstants {
   /// `tool/scoring_simulation_test.dart` (#113).
   static const int prizePegsPerLevel = 5;
 
-  /// Where prize pegs are placed: a zigzag column down the middle of the
-  /// field, low down, the first at [prizeColumnTopY] and each next one a
-  /// step lower and on the other side of [prizeColumnX] by the sway, moved by
-  /// up to [prizeColumnJitter] either way. A ball that reaches one has
-  /// usually been turned aside by the one above it, which is what makes
-  /// collecting them all rare; set with `tool/scoring_simulation_test.dart`
-  /// (#113). The step and the sway change with the level (#115): on level 1
-  /// they are [prizeColumnStep] and [prizeColumnSway], from
-  /// [hardestLayoutLevel] on [prizeColumnStepHardest] and
+  /// How many balls may leave play, from the first prize peg collected, before
+  /// the collected ones light again unless all are won
+  /// (`GameState.removeBall`). With the prize pegs inside the pins,
+  /// where most balls pass, this is what keeps the bonus rare.
+  static const int prizeWindowBalls = 2;
+
+  /// The line every peg layout is mirrored across: the middle of the board,
+  /// where the prize pegs, the tulips and the triangle's apex stand.
+  static const double centreLineX = boardWidth / 2;
+
+  /// Where prize pegs are placed: a five like a die's on the centre line, a
+  /// pair [prizeColumnSway] either side of [prizeColumnX], one on the line a
+  /// step of [prizeColumnStep] lower, and another pair a step below that. Its
+  /// middle is halfway down the height the level's pins cover
+  /// (`Level.prizeMiddleFor`), so it is always inside their outline, by the
+  /// owner's rule. The step and the sway change with the level (#115): from
+  /// [hardestLayoutLevel] on they are [prizeColumnStepHardest] and
   /// [prizeColumnSwayHardest] (`Level.prizeColumnStepFor` and
-  /// `Level.prizeColumnSwayFor`).
-  static const double prizeColumnX = boardWidth / 2;
-  static const double prizeColumnTopY = 340.0;
+  /// `Level.prizeColumnSwayFor`). The five grows wider and taller on later
+  /// levels, where denser pins bounce a ball through more of it: a compact
+  /// five is easy for one ball to sweep. The sway cannot go below 24, or a
+  /// pair would leave a ball too little room between them. With
+  /// [prizeWindowBalls] they set the bonus rate; measure with
+  /// `tool/scoring_simulation_test.dart` before changing any of these (#113).
+  static const double prizeColumnX = centreLineX;
   static const double prizeColumnStep = 38.0;
   static const double prizeColumnSway = 31.0;
-  static const double prizeColumnJitter = 8.0;
-
-  /// The prize column from [hardestLayoutLevel] on. The pegs stand further
-  /// apart down the column as levels rise, and closer to its middle line:
-  /// the sway is what sets the bonus rate. Spread wider, the pegs stand in
-  /// separate streams of balls and the bonus comes more often (a sway of 20
-  /// gave it in about a quarter of rounds, 45 in more than half); kept close,
-  /// each shades the next. From 31 on level 1 to 23 the bonus comes in about
-  /// 48% of rounds on levels 1 to 10 and 40% on levels 21 to 50, which pays
-  /// for the bonus growing with the level (#115). It was 25.5 until launch
-  /// power became aim (#112), whose entry rows put more balls on the column.
-  static const double prizeColumnSwayHardest = 23.0;
-  static const double prizeColumnStepHardest = 42.0;
+  static const double prizeColumnSwayHardest = 38.0;
+  static const double prizeColumnStepHardest = 55.0;
 
   /// The level from which the layouts and the prize column are at their
   /// hardest (#115). It is the level at which the bonus stops growing
@@ -189,25 +190,20 @@ class GameConstants {
       easiest + (hardest - easiest) * difficultyFor(levelNumber);
 
   /// The hexagonal layout: pins [hexagonalSpacing] apart along a row and rows
-  /// [hexagonalRowStep] apart, each pin moved by up to half of
-  /// [hexagonalJitter] either way, on level 1; the `Hardest` values from
+  /// [hexagonalRowStep] apart on level 1; the `Hardest` values from
   /// [hardestLayoutLevel] on (#115). Closer rows fit one more row in the
-  /// same height, and closer, more jittered pins scatter a ball more.
+  /// same height, and closer pins scatter a ball more.
   static const double hexagonalSpacing = 45.0;
   static const double hexagonalSpacingHardest = 42.0;
   static const double hexagonalRowStep = 38.0;
   static const double hexagonalRowStepHardest = 36.0;
-  static const double hexagonalJitter = 10.0;
-  static const double hexagonalJitterHardest = 14.0;
 
   /// The triangle layout, in the same way: pins [triangleSpacing] apart,
-  /// rows [triangleRowStep] apart and [triangleJitter] of jitter on level 1.
+  /// rows [triangleRowStep] apart on level 1.
   static const double triangleSpacing = 50.0;
   static const double triangleSpacingHardest = 46.0;
   static const double triangleRowStep = 40.0;
   static const double triangleRowStepHardest = 37.0;
-  static const double triangleJitter = 8.0;
-  static const double triangleJitterHardest = 12.0;
 
   /// How far above the bottom of the board the random layout's pins stop:
   /// 230 px on level 1 (pins down to y = 370 on the 600 px board) and 265 px
@@ -296,12 +292,6 @@ class GameConstants {
   static const double centreGateHalfLength = 18.0;
   static const double centreGateSwing = 1.05;
   static const double centreGatePeriod = 3.2;
-
-  /// The step down the prize column on a level with the centre gate, in
-  /// place of [prizeColumnStep]: shorter, so that the lowest prize peg leaves
-  /// a ball room past the gate. Lifting the whole column instead made the
-  /// bonus come in seven rounds out of ten on those levels.
-  static const double centreGateColumnStep = 32.0;
 
   // Bonus balls drop from the top of the playfield, above the first peg row
   static const double bonusBallSpawnY = 70.0;

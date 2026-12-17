@@ -283,14 +283,15 @@ void main() {
     testWidgets('given it chosen, then a ball trails only its last positions',
         (tester) async {
       // A ball with a full trail behind it, standing still: the trail circles
-      // are the ball's colour and no wider than the ball
+      // are the ball's colour and no wider than the ball. It runs down the
+      // open strip by the left wall, where no pin is drawn at a trail point
       final (manager, painter) = await reducedBoard(tester, chosen: true);
-      final ball = Ball(position: Vector2(200, 300));
+      final ball = Ball(position: Vector2(45, 300));
       for (var step = 0; step < Ball.maxTrailLength; step++) {
-        ball.position = Vector2(200, 200 + step * 10.0);
+        ball.position = Vector2(45, 200 + step * 10.0);
         ball.recordTrail();
       }
-      ball.position = Vector2(200, 400);
+      ball.position = Vector2(45, 400);
       manager.gameState.launchBall(ball);
 
       final canvas = TestRecordingCanvas();
