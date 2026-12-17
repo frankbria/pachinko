@@ -243,15 +243,12 @@ void main() {
       expect(level2.pegs, isNotEmpty);
       expect(level3.pegs, isNotEmpty);
 
-      // Level 0 and 3 use same pattern (hexagonal), but different seeds
-      // so they won't have identical layouts
-      final pos0 =
-          level0.pegs.isNotEmpty ? level0.pegs[0].position : Vector2.zero();
-      final pos3 =
-          level3.pegs.isNotEmpty ? level3.pegs[0].position : Vector2.zero();
-      final distance = (pos0 - pos3).length;
+      // Level 0 and 3 use the same pattern (hexagonal); level 3 has tulips,
+      // which take their pins' place, so the layouts differ
       expect(
-          distance, greaterThan(1.0)); // Different due to different random seed
+          level3.pegs.map((peg) => peg.position.clone()).toList(),
+          isNot(
+              equals(level0.pegs.map((peg) => peg.position.clone()).toList())));
     });
   });
 
@@ -264,63 +261,108 @@ void main() {
     });
 
     test(
-        'given levels 1 to 100, when generated, then the prize pegs zigzag down the middle of the field',
+        'given levels 1 to 100, when generated, then the prize pegs make a five like a die\'s on the centre line',
         () {
-      /// Each prize peg is in its own row of the column, on alternate sides,
-      /// so a ball that reaches one has usually been turned aside by the one
-      /// above it: that is what makes the bonus rare (#113)
-      /// On a level with the centre gate the column is shorter, so that its
-      /// lowest peg leaves room past the gate (#114). Its step and sway
-      /// change with the level (#115)
-      const reach = GameConstants.prizeColumnJitter + 1e-9;
+      /// A pair, one on the centre line a step lower, and a pair a step below
+      /// that, centred in the height the pins cover. Its step and sway change
+      /// with the level (#115)
       for (int n = 1; n <= 100; n++) {
         final level = Level.generate(n, 400.0, 600.0);
-        final step = Level.prizeColumnStepFor(n,
-            centreGate: level.features.any((feature) => feature is CentreGate));
+        final step = Level.prizeColumnStepFor(n);
         final sway = Level.prizeColumnSwayFor(n);
-        for (int i = 0; i < level.specialPegs.length; i++) {
-          final peg = level.specialPegs[i].position;
-          final side = i.isEven ? -1 : 1;
-          expect(
-              peg.x, closeTo(GameConstants.prizeColumnX + side * sway, reach),
-              reason: 'level $n, prize peg $i');
-          expect(
-              peg.y, closeTo(GameConstants.prizeColumnTopY + i * step, reach),
-              reason: 'level $n, prize peg $i');
+        final middle = Level.prizeMiddleFor(
+            PegPatterns.getPatternForLevel(Random(n), n, 400.0, 600.0));
+        const c = GameConstants.prizeColumnX;
+        expect(
+            level.specialPegs.map((peg) => peg.position),
+            [
+              Vector2(c - sway, middle - step),
+              Vector2(c + sway, middle - step),
+              Vector2(c, middle),
+              Vector2(c - sway, middle + step),
+              Vector2(c + sway, middle + step),
+            ],
+            reason: 'level $n');
+      }
+    });
+
+    test(
+        'given levels 1 to 100, then every prize peg is inside the outline of the regular pins',
+        () {
+      /// The owner's rule: the prize pegs are never below the layout. Each
+      /// has regular pins above it and below it, and to its left and right
+      for (int n = 1; n <= 100; n++) {
+        final level = Level.generate(n, 400.0, 600.0);
+        final pins = level.pegs.where((peg) => peg.type != PegType.special);
+        for (final prize in level.specialPegs) {
+          final p = prize.position;
+          expect(pins.any((pin) => pin.position.y < p.y), isTrue,
+              reason: 'level $n: a pin above ${p.y}');
+          expect(pins.any((pin) => pin.position.y > p.y), isTrue,
+              reason: 'level $n: a pin below ${p.y}');
+          // The windmill and the tulips are part of the outline too
+          final outline = [
+            ...pins.map((pin) => pin.position),
+            ...level.features.map((feature) => feature.centre),
+          ];
+          bool beside(bool Function(double) side) => outline.any(
+              (point) => (point.y - p.y).abs() < 45 && side(point.x - p.x));
+          expect(beside((dx) => dx < 0), isTrue,
+              reason: 'level $n: a pin left of $p');
+          expect(beside((dx) => dx > 0), isTrue,
+              reason: 'level $n: a pin right of $p');
         }
       }
     });
 
     test(
-        'given later levels, then the prize pegs stand further apart down the column and closer to its middle line',
+        'given levels 1 to 100, then the regular pins are one size and mirror each other across the centre line',
         () {
-      /// Further apart down the column, as #115 asks; closer to the middle,
-      /// because a wide zigzag puts each peg in its own stream of balls and
-      /// the bonus comes more often, not less (measured with the scoring tool)
-      expect(Level.prizeColumnStepFor(1, centreGate: false),
-          GameConstants.prizeColumnStep);
-      expect(Level.prizeColumnSwayFor(1), GameConstants.prizeColumnSway);
-      for (int n = 2; n <= GameConstants.hardestLayoutLevel; n++) {
-        expect(Level.prizeColumnStepFor(n, centreGate: false),
-            greaterThan(Level.prizeColumnStepFor(n - 1, centreGate: false)),
-            reason: 'level $n');
-        expect(Level.prizeColumnSwayFor(n),
-            lessThan(Level.prizeColumnSwayFor(n - 1)),
-            reason: 'level $n');
+      for (int n = 1; n <= 100; n++) {
+        final level = Level.generate(n, 400.0, 600.0);
+        final tulipTriggers =
+            level.tulips.map((tulip) => tulip.triggerPin).toSet();
+        final pins = level.pegs
+            .where((peg) => peg.type != PegType.special)
+            .where((peg) => !tulipTriggers.contains(peg))
+            .toList();
+        for (final pin in pins) {
+          expect(pin.radius, GameConstants.pinRadius, reason: 'level $n');
+          // The windmill stands on one side; the pins it moves aside are
+          // the only ones without a mirror image
+          final mirror = Vector2(
+              2 * GameConstants.centreLineX - pin.position.x, pin.position.y);
+          // A prize peg takes a pin's place and leaves its mirror image
+          final mirrored = level.pegs
+                  .any((other) => (other.position - mirror).length < 1e-6) ||
+              level.features.whereType<Windmill>().any((windmill) =>
+                  (mirror - windmill.centre).length -
+                      pin.radius -
+                      windmill.reach <
+                  GameConstants.minPegGap);
+          expect(mirrored, isTrue, reason: 'level $n: pin at ${pin.position}');
+        }
       }
-      expect(Level.prizeColumnStepFor(60, centreGate: false),
-          GameConstants.prizeColumnStepHardest);
-      expect(
-          Level.prizeColumnSwayFor(60), GameConstants.prizeColumnSwayHardest);
     });
 
-    test(
-        'given a level with the centre gate, then the column step stays short at every level',
-        () {
-      for (final n in [5, 20, 60]) {
-        expect(Level.prizeColumnStepFor(n, centreGate: true),
-            GameConstants.centreGateColumnStep);
+    test('given later levels, then the prize five grows taller and wider', () {
+      /// Denser pins on later levels bounce a ball through more of the five;
+      /// spreading it keeps one ball from sweeping it (measured with the
+      /// scoring tool)
+      expect(Level.prizeColumnStepFor(1), GameConstants.prizeColumnStep);
+      expect(Level.prizeColumnSwayFor(1), GameConstants.prizeColumnSway);
+      for (int n = 2; n <= GameConstants.hardestLayoutLevel; n++) {
+        expect(Level.prizeColumnStepFor(n),
+            greaterThan(Level.prizeColumnStepFor(n - 1)),
+            reason: 'level $n');
+        expect(Level.prizeColumnSwayFor(n),
+            greaterThan(Level.prizeColumnSwayFor(n - 1)),
+            reason: 'level $n');
       }
+      expect(
+          Level.prizeColumnStepFor(60), GameConstants.prizeColumnStepHardest);
+      expect(
+          Level.prizeColumnSwayFor(60), GameConstants.prizeColumnSwayHardest);
     });
 
     test(
@@ -374,24 +416,30 @@ void main() {
 
   group('Spatial Constraints -', () {
     test(
-        'given generated level, when special pegs placed, then maintains 50px spacing between special pegs',
+        'given levels 1 to 100, then making room for the prize five leaves every tulip its trigger pin',
         () {
-      /// Validates that all special pegs maintain minimum 50px spacing from each other
-      /// This is critical for gameplay balance and preventing clustering
+      /// A tulip whose trigger pin was taken out could never open
+      for (int n = 1; n <= 100; n++) {
+        final level = Level.generate(n, 400.0, 600.0);
+        for (final tulip in level.tulips) {
+          expect(level.pegs, contains(tulip.triggerPin), reason: 'level $n');
+        }
+      }
+    });
 
-      // Given / When
-      final level = Level.generate(1, 400.0, 600.0);
-
-      // Then - check all pairs of special pegs
-      for (int i = 0; i < level.specialPegs.length; i++) {
-        for (int j = i + 1; j < level.specialPegs.length; j++) {
-          final distance =
-              (level.specialPegs[i].position - level.specialPegs[j].position)
-                  .length;
-          expect(
-              distance,
-              greaterThanOrEqualTo(
-                  50.0 - 0.1)); // Small tolerance for floating point
+    test(
+        'given levels 1 to 100, when prize pegs placed, then a ball fits between any two of them',
+        () {
+      for (int n = 1; n <= 100; n++) {
+        final prizes = Level.generate(n, 400.0, 600.0).specialPegs;
+        for (int i = 0; i < prizes.length; i++) {
+          for (int j = i + 1; j < prizes.length; j++) {
+            expect(
+                PegPatterns.gapTo(
+                    prizes[i], prizes[j].position, prizes[j].radius),
+                greaterThanOrEqualTo(GameConstants.minPegGap),
+                reason: 'level $n: prize pegs $i and $j');
+          }
         }
       }
     });
@@ -454,13 +502,13 @@ void main() {
     });
 
     test(
-        'given levels 1 to 100, when prize pegs are placed, then each level keeps at least 24 regular pegs',
+        'given levels 1 to 100, when prize pegs are placed, then each level keeps at least 16 regular pegs',
         () {
-      /// Making room for a prize peg removes the regular pegs around it. The
-      /// generator takes the least crowded of its candidates, which usually
-      /// costs one peg; taking any candidate thins a triangle level to 19.
-      /// The pegs a board feature takes the place of (#114) are counted back,
-      /// and its trigger pins left out, so this measures the prize pegs alone.
+      /// Making room for the prize five removes the regular pegs around it, on
+      /// both sides of the centre line: up to 16 on the later levels, whose
+      /// five is widest. The pegs a board feature takes the place of (#114)
+      /// are counted back, and its trigger pins left out, so this measures the
+      /// prize pegs alone.
       for (int n = 1; n <= 100; n++) {
         final level = Level.generate(n, 400.0, 600.0);
         final pattern =
@@ -478,7 +526,7 @@ void main() {
                 level.specialPegs.length -
                 triggers.length +
                 givenToFeatures.length,
-            greaterThanOrEqualTo(24),
+            greaterThanOrEqualTo(16),
             reason: 'level $n');
       }
     });
@@ -553,37 +601,6 @@ void main() {
         expect(peg.position.x, lessThan(400.0));
         expect(peg.position.y, greaterThan(0.0));
         expect(peg.position.y, lessThan(600.0));
-      }
-    });
-
-    test(
-        'given generated level, when special pegs placed, then not clustered in one region',
-        () {
-      /// Validates that special pegs are distributed across the board
-      /// Checks that max distance between any two special pegs is reasonable
-
-      // Given / When
-      final level = Level.generate(1, 400.0, 600.0);
-
-      // Then - if we have multiple special pegs, check distribution
-      if (level.specialPegs.length >= 2) {
-        // Find max distance between any two special pegs
-        double maxDistance = 0.0;
-        for (int i = 0; i < level.specialPegs.length; i++) {
-          for (int j = i + 1; j < level.specialPegs.length; j++) {
-            final distance =
-                (level.specialPegs[i].position - level.specialPegs[j].position)
-                    .length;
-            if (distance > maxDistance) {
-              maxDistance = distance;
-            }
-          }
-        }
-
-        // At least one pair should be reasonably far apart (not all clustered)
-        // Board is 400x600, so max diagonal is ~721px
-        // Expect at least some spread (>100px between furthest pair)
-        expect(maxDistance, greaterThan(100.0));
       }
     });
   });

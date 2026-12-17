@@ -272,6 +272,7 @@ class _PachinkoBoardPainter extends CustomPainter {
       canvas,
       total: prizes.length,
       collected: prizes.where((peg) => peg.isCollected).length,
+      windowLeft: gameState.prizeWindowFraction,
       mirrored: mirrored,
     );
 

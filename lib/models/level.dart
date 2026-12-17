@@ -6,10 +6,6 @@ import 'slot.dart';
 import '../utils/constants.dart';
 import '../utils/peg_patterns.dart';
 
-/// A random shift of a prize peg from its place in the column.
-double _jitter(Random random) =>
-    (random.nextDouble() * 2 - 1) * GameConstants.prizeColumnJitter;
-
 class Level {
   final int levelNumber;
   final String name;
@@ -89,80 +85,31 @@ class Level {
     }
 
     final features = _placeFeatures(featureKindsFor(levelNumber), pegs, slots);
-    final columnStep = prizeColumnStepFor(levelNumber,
-        centreGate: features.any((feature) => feature is CentreGate));
-    final columnSway = prizeColumnSwayFor(levelNumber);
+    final step = prizeColumnStepFor(levelNumber);
+    final sway = prizeColumnSwayFor(levelNumber);
 
-    // The prize pegs, down their zigzag column, spaced apart
-    const specialPegCount = GameConstants.prizePegsPerLevel;
-    // Centre to centre, between special pegs. It leaves a 20 px gap, which is
-    // more than minPegGap, so making room for one never removes another.
-    const specialMinSpacing = 50.0;
-
-    for (int i = 0; i < specialPegCount; i++) {
-      Vector2? position;
-      Vector2?
-          crowdedSpot; // The candidate with the fewest regular pegs in its way
-      int fewestInTheWay = pegs.length + 1;
-
-      // Try to find a valid position with proper spacing
-      for (int attempts = 0; position == null && attempts < 200; attempts++) {
-        final sway = i.isEven ? -columnSway : columnSway;
-        final x = GameConstants.prizeColumnX + sway + _jitter(random);
-        final y =
-            GameConstants.prizeColumnTopY + i * columnStep + _jitter(random);
-
-        final candidate = Vector2(x, y);
-        // Field walls only, which also keeps it out of the launch channel beyond
-        // the right wall; the pegs in the way are counted below
-        if (!PegPatterns.leavesRoomForBall(
-            const [], candidate, GameConstants.specialPegRadius)) {
-          continue;
-        }
-        if (specialPegs.any(
-            (peg) => (candidate - peg.position).length < specialMinSpacing)) {
-          continue;
-        }
-        if (!_clearOfFeatures(
-            features, candidate, GameConstants.specialPegRadius)) {
-          continue;
-        }
-
-        // A ball must fit past every peg
-        final inTheWay = pegs
-            .where((peg) =>
-                PegPatterns.gapTo(
-                    peg, candidate, GameConstants.specialPegRadius) <
-                GameConstants.minPegGap)
-            .length;
-        if (inTheWay == 0) {
-          position = candidate;
-        } else if (inTheWay < fewestInTheWay) {
-          fewestInTheWay = inTheWay;
-          crowdedSpot = candidate;
-        }
-      }
-
-      if (position == null && crowdedSpot != null) {
-        // A dense field has no free spot. Clear the regular pegs around the
-        // least crowded candidate, so every level keeps its special pegs and its bonus.
-        final spot = crowdedSpot;
-        pegs.removeWhere((peg) =>
-            PegPatterns.gapTo(peg, spot, GameConstants.specialPegRadius) <
-            GameConstants.minPegGap);
-        position = spot;
-      }
-
-      if (position != null) {
-        final specialPeg = Peg(
-          position: position,
-          radius: GameConstants.specialPegRadius,
-          type: PegType.special,
-          isHighlighted: true,
-        );
-        pegs.add(specialPeg);
-        specialPegs.add(specialPeg);
-      }
+    // The prize pegs, in a five like a die's (a pair, one on the centre line,
+    // a pair), centred in the height the pins cover, so they are always inside
+    // the layout's outline. The shape is symmetric, so the pins taken out to
+    // leave a ball room around it are too.
+    final middle = prizeMiddleFor(regularPegs);
+    const centre = GameConstants.prizeColumnX;
+    for (final spot in [
+      Vector2(centre - sway, middle - step),
+      Vector2(centre + sway, middle - step),
+      Vector2(centre, middle),
+      Vector2(centre - sway, middle + step),
+      Vector2(centre + sway, middle + step),
+    ]) {
+      _makeRoom(pegs, spot, GameConstants.specialPegRadius);
+      final specialPeg = Peg(
+        position: spot,
+        radius: GameConstants.specialPegRadius,
+        type: PegType.special,
+        isHighlighted: true,
+      );
+      pegs.add(specialPeg);
+      specialPegs.add(specialPeg);
     }
 
     return Level(
@@ -177,22 +124,23 @@ class Level {
     );
   }
 
-  /// How far apart the prize pegs on level [levelNumber] stand, down the
-  /// column: further on later levels (#115). On a level with the centre gate
-  /// the step stays [GameConstants.centreGateColumnStep], so that the lowest
-  /// prize peg leaves a ball room past the gate.
-  static double prizeColumnStepFor(int levelNumber,
-          {required bool centreGate}) =>
-      centreGate
-          ? GameConstants.centreGateColumnStep
-          : GameConstants.alongDifficulty(
-              levelNumber,
-              GameConstants.prizeColumnStep,
-              GameConstants.prizeColumnStepHardest);
+  /// The height of the middle prize peg on a board of [pins]: halfway
+  /// between the highest pin and the lowest, so the five are inside the
+  /// layout, never below it.
+  static double prizeMiddleFor(List<Peg> pins) {
+    final ys = pins.map((pin) => pin.position.y);
+    return (ys.reduce(min) + ys.reduce(max)) / 2;
+  }
 
-  /// How far either side of the middle the prize pegs on level
-  /// [levelNumber] stand: closer to the middle on later levels, which makes
-  /// the bonus rarer (#115).
+  /// How far apart the rows of the prize five stand on level [levelNumber]:
+  /// further on later levels (#115).
+  static double prizeColumnStepFor(int levelNumber) =>
+      GameConstants.alongDifficulty(levelNumber, GameConstants.prizeColumnStep,
+          GameConstants.prizeColumnStepHardest);
+
+  /// How far either side of the centre line the prize five's pairs stand on
+  /// level [levelNumber]: further on later levels, so that one ball cannot
+  /// sweep it (#115).
   static double prizeColumnSwayFor(int levelNumber) =>
       GameConstants.alongDifficulty(levelNumber, GameConstants.prizeColumnSway,
           GameConstants.prizeColumnSwayHardest);
@@ -254,14 +202,6 @@ class Level {
   static void _makeRoom(List<Peg> pegs, Vector2 centre, double radius) =>
       pegs.removeWhere((peg) =>
           PegPatterns.gapTo(peg, centre, radius) < GameConstants.minPegGap);
-
-  /// Whether a peg of [radius] at [position] leaves a ball room past every
-  /// one of [features], at any position the feature moves through.
-  static bool _clearOfFeatures(
-          List<BoardFeature> features, Vector2 position, double radius) =>
-      features.every((feature) =>
-          (position - feature.centre).length - radius - feature.reach >=
-          GameConstants.minPegGap);
 
   /// The level's tulips.
   Iterable<Tulip> get tulips => features.whereType<Tulip>();

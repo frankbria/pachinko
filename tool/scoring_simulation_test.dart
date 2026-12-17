@@ -251,6 +251,7 @@ void main() {
     while (state.ballsRemaining > 0) {
       final launched = launchedBall(powers.nextDouble() * 100, () {
         state.updateFever(dt);
+        state.updatePrizeWindow(dt);
         stepFeatures();
       });
       final firstBall = firstOfRound ??= launched;
@@ -268,6 +269,7 @@ void main() {
           break;
         }
         state.updateFever(dt);
+        state.updatePrizeWindow(dt);
         stepFeatures();
         engine.updateBalls(balls, dt);
         final hitPegs = engine.checkPegCollisions(balls, level.pegs);

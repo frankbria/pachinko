@@ -6,6 +6,7 @@ import 'ball.dart';
 import 'board_feature.dart';
 import 'daily_board.dart';
 import 'level.dart';
+import 'peg.dart';
 import 'slot.dart';
 import 'confetti_particle.dart';
 import '../utils/constants.dart';
@@ -32,6 +33,10 @@ class GameState extends ChangeNotifier {
   final List<Ball> _activeBalls = [];
   GamePhase _phase = GamePhase.loading;
   bool _specialBonusTriggered = false;
+
+  /// Seconds of play left to collect the rest of the prize pegs, from the
+  /// first collected; null while none is collected or all are.
+  double? _prizeWindowLeft;
   int _bonusBallsToAdd = 0;
   double _feverSecondsLeft = 0.0;
   int _feverPoints = 0;
@@ -128,6 +133,7 @@ class GameState extends ChangeNotifier {
     _paused = false;
     launcherBusy = false;
     _specialBonusTriggered = false;
+    _prizeWindowLeft = null;
     _bonusBallsToAdd = 0;
     _feverPoints = 0;
     _tulipBalls = 0;
@@ -219,6 +225,44 @@ class GameState extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// How much of the prize window is left, from 1 when it opens to 0 when
+  /// it closes; null while it is not open.
+  double? get prizeWindowFraction {
+    final left = _prizeWindowLeft;
+    if (left == null) return null;
+    return (left / GameConstants.prizeWindowSecondsFor(_currentLevelNumber))
+        .clamp(0.0, 1.0);
+  }
+
+  /// Runs the window the level's prize pegs must all be won in, by
+  /// [deltaTime] seconds of play: the loop calls it only while a ball is in
+  /// play, as it does [updateFever]. The window opens at the first prize peg
+  /// collected and lasts [GameConstants.prizeWindowSecondsFor] the level;
+  /// if it closes before the last is won, the collected ones light again and
+  /// the set starts over. That window is what keeps the bonus rare.
+  void updatePrizeWindow(double deltaTime) {
+    final prizes = _currentLevel?.specialPegs ?? const <Peg>[];
+    final collected = prizes.where((peg) => peg.isCollected).length;
+    if (collected == 0 || collected == prizes.length) {
+      _prizeWindowLeft = null;
+      return;
+    }
+    final left = (_prizeWindowLeft ??=
+            GameConstants.prizeWindowSecondsFor(_currentLevelNumber)) -
+        deltaTime;
+    _prizeWindowLeft = left;
+    if (left > 0) return;
+    _prizeWindowLeft = null;
+    for (final peg in prizes) {
+      peg.reset();
+    }
+    // A ball's count is of the set it is collecting, so that Combo King,
+    // one ball collecting every prize peg, counts each peg once
+    for (final ball in _activeBalls) {
+      ball.prizePegsCollected = 0;
+    }
   }
 
   void triggerSpecialBonus() {
@@ -369,6 +413,7 @@ class GameState extends ChangeNotifier {
     _paused = false;
     launcherBusy = false;
     _specialBonusTriggered = false;
+    _prizeWindowLeft = null;
     _bonusBallsToAdd = 0;
     _feverPoints = 0;
     _tulipBalls = 0;

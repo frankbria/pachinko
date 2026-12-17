@@ -349,6 +349,100 @@ void main() {
   });
 
   group('Bonus Mechanics -', () {
+    group('the prize pegs\' window -', () {
+      /// The prize pegs must all be collected within a window of seconds of
+      /// play, from the first collected; when it closes, the collected ones
+      /// light again. That is what keeps the bonus rare with the prize pegs
+      /// inside the pins.
+      final window = GameConstants.prizeWindowSecondsFor(1);
+
+      GameState collectedTwo() {
+        final state = GameState()..startNewGame(level: 1);
+        final prizes = state.currentLevel!.specialPegs;
+        prizes[0].onHit();
+        prizes[1].onHit();
+        return state;
+      }
+
+      test(
+          'given two collected, when the window\'s seconds of play pass, then the collected ones light again',
+          () {
+        final state = collectedTwo();
+        final prizes = state.currentLevel!.specialPegs;
+        state.updatePrizeWindow(window - 0.1);
+        expect(prizes.where((peg) => peg.isCollected), hasLength(2));
+        state.updatePrizeWindow(0.2);
+        expect(prizes.where((peg) => peg.isCollected), isEmpty);
+        expect(prizes.every((peg) => peg.isHighlighted), isTrue);
+      });
+
+      test(
+          'given the window running, then the share of it left is shown, and nothing once it closes',
+          () {
+        final state = collectedTwo();
+        expect(state.prizeWindowFraction, isNull, reason: 'not yet opened');
+        state.updatePrizeWindow(window / 4);
+        expect(state.prizeWindowFraction, closeTo(0.75, 1e-9));
+        state.updatePrizeWindow(window);
+        expect(state.prizeWindowFraction, isNull);
+      });
+
+      test(
+          'given a ball that collected two, when the set lights again, then its count starts over',
+          () {
+        // Otherwise one ball hitting the same pegs in two windows would
+        // count five and win Combo King
+        final state = collectedTwo();
+        final ball = Ball(position: Vector2(200, 300))..prizePegsCollected = 2;
+        state.launchBall(ball);
+        state.updatePrizeWindow(window + 0.1);
+        expect(ball.prizePegsCollected, 0);
+      });
+
+      test('given none collected, then play uses no window', () {
+        final state = GameState()..startNewGame(level: 1);
+        final prizes = state.currentLevel!.specialPegs;
+        state.updatePrizeWindow(window * 2);
+        // A fresh window: the first collected one stays for its full window
+        prizes[0].onHit();
+        state.updatePrizeWindow(window - 0.1);
+        expect(prizes[0].isCollected, isTrue);
+      });
+
+      test('given all collected, then they stay collected', () {
+        final state = GameState()..startNewGame(level: 1);
+        final prizes = state.currentLevel!.specialPegs;
+        for (final peg in prizes) {
+          peg.onHit();
+        }
+        state.updatePrizeWindow(window * 2);
+        expect(prizes.every((peg) => peg.isCollected), isTrue);
+      });
+
+      test(
+          'given a window partly used, when the level restarts, it is full again',
+          () {
+        final state = collectedTwo();
+        state.updatePrizeWindow(window - 0.1);
+        state.resetLevel();
+        final prizes = state.currentLevel!.specialPegs;
+        prizes[0].onHit();
+        state.updatePrizeWindow(window - 0.1);
+        expect(prizes[0].isCollected, isTrue);
+      });
+
+      test('given later levels, then the window is shorter, down to level 20',
+          () {
+        for (int n = 2; n <= GameConstants.hardestLayoutLevel; n++) {
+          expect(GameConstants.prizeWindowSecondsFor(n),
+              lessThan(GameConstants.prizeWindowSecondsFor(n - 1)),
+              reason: 'level $n');
+        }
+        expect(GameConstants.prizeWindowSecondsFor(60),
+            GameConstants.prizeWindowSecondsHardest);
+      });
+    });
+
     test(
         'given GameState level 1, when triggerSpecialBonus called, then adds 5 bonus balls',
         () {

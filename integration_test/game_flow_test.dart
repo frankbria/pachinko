@@ -208,8 +208,9 @@ void main() {
           i++) {
         await dragLauncher(tester, 80);
         expect(gameManager.gameState.activeBalls, hasLength(1));
+        // Bonus balls, if the ball wins the bonus, must land too
         await pumpUntil(tester, () => gameManager.gameState.activeBalls.isEmpty,
-            what: 'the ball to land');
+            timeout: const Duration(seconds: 60), what: 'the ball to land');
       }
 
       // Verify a ball scored
@@ -235,7 +236,11 @@ void main() {
       for (int ballsLaunched = 0; ballsLaunched < 3; ballsLaunched++) {
         expect(gameManager.gameState.canLaunchBall, isTrue);
         await dragLauncher(tester, 60);
+        // A ball can win the bonus, common on level 1 since the prize window
+        // (#138), and its bonus balls must all land too: on the emulator's
+        // software renderer that takes longer than one ball
         await pumpUntil(tester, () => gameManager.gameState.activeBalls.isEmpty,
+            timeout: const Duration(seconds: 60),
             what: 'ball ${ballsLaunched + 1} to land');
       }
 

@@ -170,14 +170,45 @@ const double prizeLampCentreX =
     (GameConstants.topCurveStartX + GameConstants.topCurveEndX) / 2;
 const double _prizeLampRadius = 5.0;
 const double _prizeLampSpacing = 20.0;
+const double _prizeWindowBarHeight = 3.0;
 
 /// Draws one lamp per prize peg in the dome, centred under the level sign.
 /// The first [collected] of the [total] are lit, so the row shows at a glance
 /// how many prizes are left to win. On a [mirrored] board the lit lamps are
 /// still lit from the upper left.
+///
+/// While the prize window is open, [windowLeft] is how much of it is left,
+/// from 1 to 0: a gold bar under the lamps, as wide as the row, drains from
+/// both ends towards the middle, so the player sees how long the lit lamps
+/// will stay lit.
 void paintPrizeLamps(Canvas canvas,
-    {required int total, required int collected, bool mirrored = false}) {
+    {required int total,
+    required int collected,
+    double? windowLeft,
+    bool mirrored = false}) {
   final firstX = prizeLampCentreX - _prizeLampSpacing * (total - 1) / 2;
+  if (windowLeft != null && total > 0) {
+    final halfSpan = prizeLampCentreX - firstX + _prizeLampRadius;
+    const top = prizeLampRowY + _prizeLampRadius + 4;
+    final track = RRect.fromLTRBR(
+        prizeLampCentreX - halfSpan,
+        top,
+        prizeLampCentreX + halfSpan,
+        top + _prizeWindowBarHeight,
+        const Radius.circular(_prizeWindowBarHeight / 2));
+    canvas.drawRRect(track,
+        Paint()..color = GameConstants.cabinetColor.withValues(alpha: 0.8));
+    final half = halfSpan * windowLeft;
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+          prizeLampCentreX - half,
+          top,
+          prizeLampCentreX + half,
+          top + _prizeWindowBarHeight,
+          const Radius.circular(_prizeWindowBarHeight / 2)),
+      Paint()..color = GameConstants.specialPegColor,
+    );
+  }
 
   for (int i = 0; i < total; i++) {
     final centre = Offset(firstX + _prizeLampSpacing * i, prizeLampRowY);
