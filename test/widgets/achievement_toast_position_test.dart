@@ -67,6 +67,7 @@ void main() {
     when(mockGameManager.dailyStreak).thenReturn(0);
 
     when(mockGameState.score).thenReturn(12345);
+    when(mockGameState.levelScore).thenReturn(12345);
     when(mockGameState.ballsRemaining).thenReturn(20);
     when(mockGameState.currentLevel).thenReturn(null);
     when(mockGameState.currentLevelNumber).thenReturn(1);
