@@ -594,6 +594,7 @@ class GameManager extends ChangeNotifier {
     // The fever lasts for seconds of play, so it runs down only here, with a
     // ball in play; that also keeps the loop running for its meter
     _gameState.updateFever(deltaTime);
+    _gameState.updatePrizeWindow(deltaTime);
     // The features move with play too, so a seeded round repeats exactly
     _physicsEngine.updateFeatures(level.features, deltaTime);
 

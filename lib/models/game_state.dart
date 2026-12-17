@@ -34,10 +34,9 @@ class GameState extends ChangeNotifier {
   GamePhase _phase = GamePhase.loading;
   bool _specialBonusTriggered = false;
 
-  /// Balls that have left play since the first prize peg of the set still
-  /// to finish was collected; at [GameConstants.prizeWindowBalls] the set
-  /// lights again.
-  int _prizeWindowUsed = 0;
+  /// Seconds of play left to collect the rest of the prize pegs, from the
+  /// first collected; null while none is collected or all are.
+  double? _prizeWindowLeft;
   int _bonusBallsToAdd = 0;
   double _feverSecondsLeft = 0.0;
   int _feverPoints = 0;
@@ -134,7 +133,7 @@ class GameState extends ChangeNotifier {
     _paused = false;
     launcherBusy = false;
     _specialBonusTriggered = false;
-    _prizeWindowUsed = 0;
+    _prizeWindowLeft = null;
     _bonusBallsToAdd = 0;
     _feverPoints = 0;
     _tulipBalls = 0;
@@ -207,7 +206,6 @@ class GameState extends ChangeNotifier {
 
   void removeBall(Ball ball) {
     _activeBalls.remove(ball);
-    _spendPrizeWindow();
 
     // Check if all balls have finished falling
     if (_activeBalls.isEmpty) {
@@ -229,16 +227,25 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A ball has left play. While some of the level's prize pegs are
-  /// collected and some are not, it uses up one ball of the window they must
-  /// all be won in; when the window is spent, the collected ones light again
-  /// and the set starts over. That window is what keeps the bonus rare.
-  void _spendPrizeWindow() {
+  /// Runs the window the level's prize pegs must all be won in, by
+  /// [deltaTime] seconds of play: the loop calls it only while a ball is in
+  /// play, as it does [updateFever]. The window opens at the first prize peg
+  /// collected and lasts [GameConstants.prizeWindowSecondsFor] the level;
+  /// if it closes before the last is won, the collected ones light again and
+  /// the set starts over. That window is what keeps the bonus rare.
+  void updatePrizeWindow(double deltaTime) {
     final prizes = _currentLevel?.specialPegs ?? const <Peg>[];
     final collected = prizes.where((peg) => peg.isCollected).length;
-    if (collected == 0 || collected == prizes.length) return;
-    if (++_prizeWindowUsed < GameConstants.prizeWindowBalls) return;
-    _prizeWindowUsed = 0;
+    if (collected == 0 || collected == prizes.length) {
+      _prizeWindowLeft = null;
+      return;
+    }
+    final left = (_prizeWindowLeft ??=
+            GameConstants.prizeWindowSecondsFor(_currentLevelNumber)) -
+        deltaTime;
+    _prizeWindowLeft = left;
+    if (left > 0) return;
+    _prizeWindowLeft = null;
     for (final peg in prizes) {
       peg.reset();
     }
@@ -392,7 +399,7 @@ class GameState extends ChangeNotifier {
     _paused = false;
     launcherBusy = false;
     _specialBonusTriggered = false;
-    _prizeWindowUsed = 0;
+    _prizeWindowLeft = null;
     _bonusBallsToAdd = 0;
     _feverPoints = 0;
     _tulipBalls = 0;

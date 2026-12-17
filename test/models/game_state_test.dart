@@ -350,10 +350,12 @@ void main() {
 
   group('Bonus Mechanics -', () {
     group('the prize pegs\' window -', () {
-      /// The prize pegs must all be collected within a window of balls
-      /// leaving play, counted from the first collected; when it runs out,
-      /// the collected ones light again. That is what keeps the bonus rare
-      /// with the prize pegs inside the pins.
+      /// The prize pegs must all be collected within a window of seconds of
+      /// play, from the first collected; when it closes, the collected ones
+      /// light again. That is what keeps the bonus rare with the prize pegs
+      /// inside the pins.
+      final window = GameConstants.prizeWindowSecondsFor(1);
+
       GameState collectedTwo() {
         final state = GameState()..startNewGame(level: 1);
         final prizes = state.currentLevel!.specialPegs;
@@ -362,38 +364,25 @@ void main() {
         return state;
       }
 
-      void ballLeaves(GameState state) {
-        final ball = Ball(position: Vector2(200, 300));
-        state.launchBall(ball);
-        state.removeBall(ball);
-      }
-
       test(
-          'given two collected, when the window\'s balls leave play, then the collected ones light again',
+          'given two collected, when the window\'s seconds of play pass, then the collected ones light again',
           () {
         final state = collectedTwo();
         final prizes = state.currentLevel!.specialPegs;
-        for (var i = 1; i < GameConstants.prizeWindowBalls; i++) {
-          ballLeaves(state);
-          expect(prizes.where((peg) => peg.isCollected), hasLength(2),
-              reason: 'after $i balls');
-        }
-        ballLeaves(state);
+        state.updatePrizeWindow(window - 0.1);
+        expect(prizes.where((peg) => peg.isCollected), hasLength(2));
+        state.updatePrizeWindow(0.2);
         expect(prizes.where((peg) => peg.isCollected), isEmpty);
         expect(prizes.every((peg) => peg.isHighlighted), isTrue);
       });
 
-      test('given none collected, then balls leaving play use no window', () {
+      test('given none collected, then play uses no window', () {
         final state = GameState()..startNewGame(level: 1);
         final prizes = state.currentLevel!.specialPegs;
-        for (var i = 0; i < GameConstants.prizeWindowBalls + 1; i++) {
-          ballLeaves(state);
-        }
+        state.updatePrizeWindow(window * 2);
         // A fresh window: the first collected one stays for its full window
         prizes[0].onHit();
-        for (var i = 1; i < GameConstants.prizeWindowBalls; i++) {
-          ballLeaves(state);
-        }
+        state.updatePrizeWindow(window - 0.1);
         expect(prizes[0].isCollected, isTrue);
       });
 
@@ -403,9 +392,7 @@ void main() {
         for (final peg in prizes) {
           peg.onHit();
         }
-        for (var i = 0; i < GameConstants.prizeWindowBalls + 1; i++) {
-          ballLeaves(state);
-        }
+        state.updatePrizeWindow(window * 2);
         expect(prizes.every((peg) => peg.isCollected), isTrue);
       });
 
@@ -413,16 +400,23 @@ void main() {
           'given a window partly used, when the level restarts, it is full again',
           () {
         final state = collectedTwo();
-        for (var i = 1; i < GameConstants.prizeWindowBalls; i++) {
-          ballLeaves(state);
-        }
+        state.updatePrizeWindow(window - 0.1);
         state.resetLevel();
         final prizes = state.currentLevel!.specialPegs;
         prizes[0].onHit();
-        for (var i = 1; i < GameConstants.prizeWindowBalls; i++) {
-          ballLeaves(state);
-        }
+        state.updatePrizeWindow(window - 0.1);
         expect(prizes[0].isCollected, isTrue);
+      });
+
+      test('given later levels, then the window is shorter, down to level 20',
+          () {
+        for (int n = 2; n <= GameConstants.hardestLayoutLevel; n++) {
+          expect(GameConstants.prizeWindowSecondsFor(n),
+              lessThan(GameConstants.prizeWindowSecondsFor(n - 1)),
+              reason: 'level $n');
+        }
+        expect(GameConstants.prizeWindowSecondsFor(60),
+            GameConstants.prizeWindowSecondsHardest);
       });
     });
 

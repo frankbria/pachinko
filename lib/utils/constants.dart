@@ -130,11 +130,19 @@ class GameConstants {
   /// `tool/scoring_simulation_test.dart` (#113).
   static const int prizePegsPerLevel = 5;
 
-  /// How many balls may leave play, from the first prize peg collected, before
-  /// the collected ones light again unless all are won
-  /// (`GameState.removeBall`). With the prize pegs inside the pins,
-  /// where most balls pass, this is what keeps the bonus rare.
-  static const int prizeWindowBalls = 2;
+  /// The seconds of play in which all the prize pegs must be won, from the
+  /// first collected, before the collected ones light again
+  /// (`GameState.updatePrizeWindow`): [prizeWindowSeconds] on level 1 down to
+  /// [prizeWindowSecondsHardest] from [hardestLayoutLevel] on. With the prize
+  /// pegs inside the pins, where most balls pass, this is what keeps the
+  /// bonus rare: by the owner's decision it comes in about three rounds of
+  /// four on level 1 and one in four from level 20.
+  static const double prizeWindowSeconds = 10.0;
+  static const double prizeWindowSecondsHardest = 3.5;
+
+  /// The prize window on level [levelNumber].
+  static double prizeWindowSecondsFor(int levelNumber) => alongDifficulty(
+      levelNumber, prizeWindowSeconds, prizeWindowSecondsHardest);
 
   /// The line every peg layout is mirrored across: the middle of the board,
   /// where the prize pegs, the tulips and the triangle's apex stand.

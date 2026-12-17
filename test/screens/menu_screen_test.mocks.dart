@@ -672,6 +672,15 @@ class MockGameState extends _i1.Mock implements _i5.GameState {
       );
 
   @override
+  void updatePrizeWindow(double? deltaTime) => super.noSuchMethod(
+        Invocation.method(
+          #updatePrizeWindow,
+          [deltaTime],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void triggerSpecialBonus() => super.noSuchMethod(
         Invocation.method(
           #triggerSpecialBonus,

@@ -268,6 +268,7 @@ void main() {
           break;
         }
         state.updateFever(dt);
+        state.updatePrizeWindow(dt);
         stepFeatures();
         engine.updateBalls(balls, dt);
         final hitPegs = engine.checkPegCollisions(balls, level.pegs);
