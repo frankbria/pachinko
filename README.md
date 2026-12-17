@@ -10,7 +10,7 @@ A pachinko game for Android, built with Flutter. You launch balls up a channel, 
   <img src="docs/images/gameplay.gif" width="320" alt="A round being played: balls launched at different powers, the bonus going off with confetti, and an achievement unlocking">
 </p>
 
-<p align="center"><em>A round on level 1. All three prize pegs are hit, the bonus drops five more balls, and an achievement unlocks.</em></p>
+<p align="center"><em>A round on level 1. All five prize pegs are hit in time, the bonus drops five more balls and the fever doubles the slots, and an achievement unlocks.</em></p>
 
 ## Screenshots
 
