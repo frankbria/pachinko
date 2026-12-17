@@ -416,6 +416,18 @@ void main() {
 
   group('Spatial Constraints -', () {
     test(
+        'given levels 1 to 100, then making room for the prize five leaves every tulip its trigger pin',
+        () {
+      /// A tulip whose trigger pin was taken out could never open
+      for (int n = 1; n <= 100; n++) {
+        final level = Level.generate(n, 400.0, 600.0);
+        for (final tulip in level.tulips) {
+          expect(level.pegs, contains(tulip.triggerPin), reason: 'level $n');
+        }
+      }
+    });
+
+    test(
         'given levels 1 to 100, when prize pegs placed, then a ball fits between any two of them',
         () {
       for (int n = 1; n <= 100; n++) {

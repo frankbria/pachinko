@@ -137,8 +137,8 @@ class GameConstants {
   /// pegs inside the pins, where most balls pass, this is what keeps the
   /// bonus rare: by the owner's decision it comes in about three rounds of
   /// four on level 1 and one in four from level 20.
-  static const double prizeWindowSeconds = 10.0;
-  static const double prizeWindowSecondsHardest = 3.5;
+  static const double prizeWindowSeconds = 12.0;
+  static const double prizeWindowSecondsHardest = 4.25;
 
   /// The prize window on level [levelNumber].
   static double prizeWindowSecondsFor(int levelNumber) => alongDifficulty(

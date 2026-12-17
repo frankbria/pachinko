@@ -227,12 +227,6 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Runs the window the level's prize pegs must all be won in, by
-  /// [deltaTime] seconds of play: the loop calls it only while a ball is in
-  /// play, as it does [updateFever]. The window opens at the first prize peg
-  /// collected and lasts [GameConstants.prizeWindowSecondsFor] the level;
-  /// if it closes before the last is won, the collected ones light again and
-  /// the set starts over. That window is what keeps the bonus rare.
   /// How much of the prize window is left, from 1 when it opens to 0 when
   /// it closes; null while it is not open.
   double? get prizeWindowFraction {
@@ -242,6 +236,12 @@ class GameState extends ChangeNotifier {
         .clamp(0.0, 1.0);
   }
 
+  /// Runs the window the level's prize pegs must all be won in, by
+  /// [deltaTime] seconds of play: the loop calls it only while a ball is in
+  /// play, as it does [updateFever]. The window opens at the first prize peg
+  /// collected and lasts [GameConstants.prizeWindowSecondsFor] the level;
+  /// if it closes before the last is won, the collected ones light again and
+  /// the set starts over. That window is what keeps the bonus rare.
   void updatePrizeWindow(double deltaTime) {
     final prizes = _currentLevel?.specialPegs ?? const <Peg>[];
     final collected = prizes.where((peg) => peg.isCollected).length;
@@ -257,6 +257,11 @@ class GameState extends ChangeNotifier {
     _prizeWindowLeft = null;
     for (final peg in prizes) {
       peg.reset();
+    }
+    // A ball's count is of the set it is collecting, so that Combo King,
+    // one ball collecting every prize peg, counts each peg once
+    for (final ball in _activeBalls) {
+      ball.prizePegsCollected = 0;
     }
   }
 

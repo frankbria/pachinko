@@ -38,8 +38,8 @@ class AchievementService extends ChangeNotifier {
   /// Raised from 25,000 with High Roller (#113), and lowered from 37,500,
   /// which no round reached once later levels stopped paying more (#115),
   /// and raised to it again from 32,500 when launch power became aim (#112),
-  /// and lowered to 32,000 with High Roller for the prize window.
-  static const int scoreMasterScore = 32000;
+  /// and lowered to 32,500 with High Roller for the prize window.
+  static const int scoreMasterScore = 32500;
 
   /// Private constructor for dependency injection pattern
   AchievementService._(this._prefs);

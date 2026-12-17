@@ -248,7 +248,7 @@ void main() {
           'Land the first ball of a round in a 2,000 slot');
     });
 
-    test('the thresholds are 22,500 and 32,000, and each description says so',
+    test('the thresholds are 22,500 and 32,500, and each description says so',
         () async {
       service = await freshService();
       String description(String id) => service
@@ -257,9 +257,9 @@ void main() {
           .description;
 
       expect(AchievementService.highRollerScore, 22500);
-      expect(AchievementService.scoreMasterScore, 32000);
+      expect(AchievementService.scoreMasterScore, 32500);
       expect(description('high_roller'), 'Score 22,500+ in single level');
-      expect(description('score_master'), 'Score 32,000+ in single level');
+      expect(description('score_master'), 'Score 32,500+ in single level');
     });
 
     test(

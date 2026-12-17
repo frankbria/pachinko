@@ -251,6 +251,7 @@ void main() {
     while (state.ballsRemaining > 0) {
       final launched = launchedBall(powers.nextDouble() * 100, () {
         state.updateFever(dt);
+        state.updatePrizeWindow(dt);
         stepFeatures();
       });
       final firstBall = firstOfRound ??= launched;

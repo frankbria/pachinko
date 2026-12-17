@@ -387,6 +387,18 @@ void main() {
         expect(state.prizeWindowFraction, isNull);
       });
 
+      test(
+          'given a ball that collected two, when the set lights again, then its count starts over',
+          () {
+        // Otherwise one ball hitting the same pegs in two windows would
+        // count five and win Combo King
+        final state = collectedTwo();
+        final ball = Ball(position: Vector2(200, 300))..prizePegsCollected = 2;
+        state.launchBall(ball);
+        state.updatePrizeWindow(window + 0.1);
+        expect(ball.prizePegsCollected, 0);
+      });
+
       test('given none collected, then play uses no window', () {
         final state = GameState()..startNewGame(level: 1);
         final prizes = state.currentLevel!.specialPegs;
