@@ -423,8 +423,7 @@ class GameStrings {
 
   /// The callout shown at the first prize peg hit, for a level with
   /// [prizePegs] of them.
-  static String prizePegHint(int prizePegs) =>
-      'Hit all $prizePegs for bonus balls';
+  static String prizePegHint(int prizePegs) => 'Hit all $prizePegs in time';
 
   static const String settings = 'Settings';
   static const String singleBallLaunch = 'One ball at a time';

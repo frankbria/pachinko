@@ -29,14 +29,17 @@ class AchievementService extends ChangeNotifier {
   /// the first value, 50,000, was beyond any round (#72, #82). Raised from
   /// 20,000 when the bonus became rarer and brought a fever (#113), and
   /// lowered from 27,500 when later levels stopped paying more (#115), and
-  /// raised from 24,000 when launch power became aim (#112)
-  static const int highRollerScore = 27000;
+  /// raised from 24,000 when launch power became aim (#112), and lowered from
+  /// 27,000 when the prize pegs moved inside the pins with a window to
+  /// collect them in, which made the bonus rarer on later levels
+  static const int highRollerScore = 22500;
 
   /// A level score that unlocks Score Master: about one round in a hundred.
   /// Raised from 25,000 with High Roller (#113), and lowered from 37,500,
   /// which no round reached once later levels stopped paying more (#115),
-  /// and raised to it again from 32,500 when launch power became aim (#112).
-  static const int scoreMasterScore = 37500;
+  /// and raised to it again from 32,500 when launch power became aim (#112),
+  /// and lowered to 32,000 with High Roller for the prize window.
+  static const int scoreMasterScore = 32000;
 
   /// Private constructor for dependency injection pattern
   AchievementService._(this._prefs);

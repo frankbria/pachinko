@@ -119,7 +119,7 @@ class _GhostHandState extends State<GhostHand>
   }
 }
 
-/// "Hit all 3 for bonus balls" under the prize lamps, for [duration]: it
+/// "Hit all 3 in time" under the prize lamps, over the bar that times them, for [duration]: it
 /// fades in, stays, fades out and then calls [onFinished].
 class PrizePegCallout extends StatefulWidget {
   /// Screen pixels per board pixel.
