@@ -43,7 +43,7 @@ void main() {
     when(mockGameState.currentLevel).thenReturn(null);
     // Read by the round summary at game over
     when(mockGameManager.roundIsNewBest).thenReturn(null);
-    when(mockGameState.levelScore).thenReturn(0);
+    when(mockGameState.levelScore).thenReturn(1000);
     when(mockGameState.feverPoints).thenReturn(0);
     when(mockGameState.specialBonusTriggered).thenReturn(false);
     when(mockGameState.currentLevelNumber).thenReturn(3);
@@ -105,6 +105,20 @@ void main() {
 
       expect(find.text('1000'), findsOneWidget);
       expect(find.text(GameStrings.score), findsOneWidget);
+    });
+
+    /// The header shows what the round summary shows: the points won on this
+    /// level, not the total since the game started on an earlier level
+    testWidgets(
+        'given a second level after points on the first, then the header shows this level\'s points',
+        (WidgetTester tester) async {
+      when(mockGameState.score).thenReturn(15700);
+      when(mockGameState.levelScore).thenReturn(8400);
+
+      await tester.pumpWidget(createTestWidget(gameManager: mockGameManager));
+
+      expect(find.text('8400'), findsOneWidget);
+      expect(find.text('15700'), findsNothing);
     });
 
     /// GIVEN GameScreen is rendered with ballsRemaining=15
@@ -518,7 +532,7 @@ void main() {
         'givenGameScreenRendered_whenConsumerAccesses State_thenCurrentStateDisplayed',
         (WidgetTester tester) async {
       // Render with different state values
-      when(mockGameState.score).thenReturn(5000);
+      when(mockGameState.levelScore).thenReturn(5000);
       when(mockGameState.ballsRemaining).thenReturn(5);
       when(mockGameState.currentLevelNumber).thenReturn(10);
       when(mockGameState.daily).thenReturn(null);
@@ -539,7 +553,7 @@ void main() {
         'the score, balls left and level are labelled values, the score as a number in full',
         (tester) async {
       final semantics = tester.ensureSemantics();
-      when(mockGameState.score).thenReturn(12500);
+      when(mockGameState.levelScore).thenReturn(12500);
 
       await tester.pumpWidget(createTestWidget(gameManager: mockGameManager));
 

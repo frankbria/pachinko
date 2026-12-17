@@ -167,8 +167,10 @@ class _GameHUD extends StatelessWidget {
                 child: _HUDItem(
                   icon: Icons.star,
                   label: GameStrings.score,
-                  value: gameState.score.toString(),
-                  countTo: gameState.score,
+                  // The level's own points, as the round summary, the stars
+                  // and the high scores count them, not the session's total
+                  value: gameState.levelScore.toString(),
+                  countTo: gameState.levelScore,
                   // Gold is the score's colour and nothing else's in the header
                   color: GameConstants.secondaryColor,
                   valueColor: GameConstants.secondaryColor,

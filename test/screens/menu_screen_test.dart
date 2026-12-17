@@ -45,6 +45,7 @@ void main() {
 
     // Stub GameState properties
     when(mockGameState.score).thenReturn(0);
+    when(mockGameState.levelScore).thenReturn(0);
     when(mockGameState.ballsRemaining).thenReturn(20);
     when(mockGameState.currentLevel).thenReturn(null);
     when(mockGameState.currentLevelNumber).thenReturn(1);
