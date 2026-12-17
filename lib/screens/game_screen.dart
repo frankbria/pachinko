@@ -160,7 +160,7 @@ class _GameHUD extends StatelessWidget {
         final gameState = gameManager.gameState;
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
           child: Row(
             children: [
               Expanded(
@@ -204,7 +204,7 @@ class _GameHUD extends StatelessWidget {
   }
 }
 
-/// One stat tile: icon, label and value on a single line.
+/// One stat tile: icon and label on a line, the value under them.
 class _HUDItem extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -247,7 +247,7 @@ class _HUDItem extends StatelessWidget {
   Widget _tile(BuildContext context, int? countTo) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: highlighted
             ? GameConstants.bonusBallColor.withValues(alpha: 0.25)
@@ -261,42 +261,46 @@ class _HUDItem extends StatelessWidget {
           width: 1.5,
         ),
       ),
-      child: Row(
+      // The label over the value, so neither has to share the tile's width
+      // with the other: a narrow tile or a large font shrinks them, never cuts
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: highlighted ? GameConstants.bonusBallColor : color,
-            size: 16,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  color: highlighted ? GameConstants.bonusBallColor : color,
+                  size: 14,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: highlighted
+                            ? GameConstants.bonusBallColor
+                            : GameConstants.mutedColor,
+                      ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: highlighted
-                        ? GameConstants.bonusBallColor
-                        : GameConstants.mutedColor,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: countTo == null
+                ? _valueText(context, value)
+                : TweenAnimationBuilder<double>(
+                    // No begin: the first build shows the number as it is,
+                    // and each later change runs from the number on screen
+                    tween: Tween<double>(end: countTo.toDouble()),
+                    duration: const Duration(milliseconds: 400),
+                    builder: (context, shown, child) =>
+                        _valueText(context, shown.round().toString()),
                   ),
-            ),
-          ),
-          // A long score shrinks to fit its half of the tile
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: countTo == null
-                  ? _valueText(context, value)
-                  : TweenAnimationBuilder<double>(
-                      // No begin: the first build shows the number as it is,
-                      // and each later change runs from the number on screen
-                      tween: Tween<double>(end: countTo.toDouble()),
-                      duration: const Duration(milliseconds: 400),
-                      builder: (context, shown, child) =>
-                          _valueText(context, shown.round().toString()),
-                    ),
-            ),
           ),
         ],
       ),
