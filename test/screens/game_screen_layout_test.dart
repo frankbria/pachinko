@@ -44,8 +44,8 @@ void main() {
     expect(header.height, lessThan(headerBefore / 2));
     expect(panel.height, greaterThan(panelBefore + 50));
 
-    // One row: the three tiles sit side by side, and inside each the label
-    // and the value are on one line
+    // One row: the three tiles sit side by side, and inside each the value
+    // sits under its label
     final labels = [
       GameStrings.score,
       GameStrings.ballsRemaining,
@@ -54,8 +54,38 @@ void main() {
     final rows =
         labels.map((label) => tester.getCenter(find.text(label)).dy).toSet();
     expect(rows, hasLength(1));
-    expect(tester.getCenter(find.text('20')).dy, closeTo(rows.single, 4),
-        reason: 'the ball count beside its label');
+    expect(tester.getCenter(find.text('20')).dy, greaterThan(rows.single),
+        reason: 'the ball count under its label');
+    expect(tester.getCenter(find.text('20')).dx,
+        closeTo(tester.getCenter(find.text(GameStrings.ballsRemaining)).dx, 12),
+        reason: 'the value centred under its label, not pushed against it');
+  });
+
+  testWidgets(
+      'given a large system font, then every label is shown whole and inside its tile',
+      (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpGameScreen(tester, score: 123456);
+
+    expect(tester.takeException(), isNull);
+    for (final label in [
+      GameStrings.score,
+      GameStrings.ballsRemaining,
+      GameStrings.level
+    ]) {
+      final text = tester.widget<Text>(find.text(label));
+      expect(text.overflow, isNot(TextOverflow.ellipsis), reason: label);
+      final tile = tester.getRect(find.ancestor(
+          of: find.text(label), matching: find.byType(AnimatedContainer)));
+      // The FittedBox scales the label's paint, so measure what is drawn
+      final drawn = tester.getRect(find
+          .ancestor(of: find.text(label), matching: find.byType(FittedBox))
+          .first);
+      expect(tile.contains(drawn.topLeft) && tile.contains(drawn.bottomRight),
+          isTrue,
+          reason: label);
+    }
   });
 
   testWidgets(
