@@ -83,6 +83,39 @@ void main() {
     });
 
     test(
+        'given the prize window open, then a gold bar under the lamps shows how much is left, centred',
+        () {
+      // The bar drains from both ends towards the middle: half the window
+      // left is half the track's width, on the same centre
+      final canvas = TestRecordingCanvas();
+
+      paintPrizeLamps(canvas, total: 5, collected: 2, windowLeft: 0.5);
+
+      final bars = recorded(canvas, #drawRRect)
+          .map((call) => (call.positionalArguments[0] as RRect).outerRect)
+          .toList();
+      expect(bars, hasLength(2));
+      final (track, fill) = (bars[0], bars[1]);
+      expect(fill.width, closeTo(track.width / 2, 0.001));
+      expect(fill.center.dx, closeTo(track.center.dx, 0.001));
+      expect(track.center.dx, closeTo(domeCentreX, 0.001));
+      expect(track.top, greaterThan(prizeLampRowY),
+          reason: 'under the lamps, not over them');
+      final fillPaint =
+          recorded(canvas, #drawRRect)[1].positionalArguments[1] as Paint;
+      expect(
+          fillPaint.color.toARGB32(), GameConstants.specialPegColor.toARGB32());
+    });
+
+    test('given the prize window closed, then no bar is drawn', () {
+      final canvas = TestRecordingCanvas();
+
+      paintPrizeLamps(canvas, total: 5, collected: 0);
+
+      expect(recorded(canvas, #drawRRect), isEmpty);
+    });
+
+    test(
         'given any number of prizes, then the row of lamps is centred in the dome',
         () {
       for (final total in [2, 3, 4]) {

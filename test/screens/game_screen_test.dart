@@ -46,6 +46,7 @@ void main() {
     when(mockGameState.levelScore).thenReturn(0);
     when(mockGameState.feverPoints).thenReturn(0);
     when(mockGameState.specialBonusTriggered).thenReturn(false);
+    when(mockGameState.prizeWindowFraction).thenReturn(null);
     when(mockGameState.currentLevelNumber).thenReturn(3);
     when(mockGameState.daily).thenReturn(null);
     when(mockGameState.activeBalls).thenReturn([]);

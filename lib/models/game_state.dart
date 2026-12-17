@@ -233,6 +233,15 @@ class GameState extends ChangeNotifier {
   /// collected and lasts [GameConstants.prizeWindowSecondsFor] the level;
   /// if it closes before the last is won, the collected ones light again and
   /// the set starts over. That window is what keeps the bonus rare.
+  /// How much of the prize window is left, from 1 when it opens to 0 when
+  /// it closes; null while it is not open.
+  double? get prizeWindowFraction {
+    final left = _prizeWindowLeft;
+    if (left == null) return null;
+    return (left / GameConstants.prizeWindowSecondsFor(_currentLevelNumber))
+        .clamp(0.0, 1.0);
+  }
+
   void updatePrizeWindow(double deltaTime) {
     final prizes = _currentLevel?.specialPegs ?? const <Peg>[];
     final collected = prizes.where((peg) => peg.isCollected).length;

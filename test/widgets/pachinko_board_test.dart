@@ -50,6 +50,7 @@ void main() {
     when(mockGameState.canLaunchBall).thenReturn(true);
     when(mockGameState.phase).thenReturn(GamePhase.ready);
     when(mockGameState.specialBonusTriggered).thenReturn(false);
+    when(mockGameState.prizeWindowFraction).thenReturn(null);
     when(mockGameState.score).thenReturn(0);
     when(mockGameState.ballsRemaining).thenReturn(20);
     when(mockGameState.currentLevelNumber).thenReturn(1);

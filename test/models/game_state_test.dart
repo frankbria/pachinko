@@ -376,6 +376,17 @@ void main() {
         expect(prizes.every((peg) => peg.isHighlighted), isTrue);
       });
 
+      test(
+          'given the window running, then the share of it left is shown, and nothing once it closes',
+          () {
+        final state = collectedTwo();
+        expect(state.prizeWindowFraction, isNull, reason: 'not yet opened');
+        state.updatePrizeWindow(window / 4);
+        expect(state.prizeWindowFraction, closeTo(0.75, 1e-9));
+        state.updatePrizeWindow(window);
+        expect(state.prizeWindowFraction, isNull);
+      });
+
       test('given none collected, then play uses no window', () {
         final state = GameState()..startNewGame(level: 1);
         final prizes = state.currentLevel!.specialPegs;
