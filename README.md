@@ -106,7 +106,7 @@ flutter analyze                       # must report nothing
 dart format lib test integration_test tool test_driver
 ```
 
-- **Tests.** More than 1,000 unit and widget tests and 19 golden image tests run on every pull request. 21 integration tests play the game on an Android emulator: `flutter test integration_test -d emulator-5554 --timeout 120s`.
+- **Tests.** The unit, widget and golden image tests run on every pull request. The integration tests play the game on an Android emulator: `flutter test integration_test -d emulator-5554 --timeout 120s`.
 - **CI gates**, in order: analyzer, formatting, generated mocks up to date, tests, coverage of at least 85% on the lines a pull request changes, and golden tests. A second job builds the Android app in profile mode.
 - **Balance.** `flutter test tool/scoring_simulation_test.dart --dart-define=LEVELS=60 --dart-define=ROUNDS=20` plays whole rounds through the real generator, launcher and physics and prints where balls land, how often the bonus triggers and what rounds score. Run it before and after any change to levels, scoring or the bonus.
 - **Workflow.** Work on a branch, use conventional commits (`feat:`, `fix:`, `docs:`), and open a pull request to `master`.
