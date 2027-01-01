@@ -32,7 +32,12 @@ jobs:
       matrix:
         # 36 is the version the app targets, where Android draws it edge to
         # edge behind the system bars
-        api-level: [34, 36]
+        include:
+          - api-level: 34
+          # With its default 2.5 GB this emulator stopped answering part way
+          # through the run. The older one hangs when it is given more
+          - api-level: 36
+            ram-size: 4096M
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -48,15 +53,14 @@ jobs:
       - run: flutter pub get
       # Built before the emulator starts, so that the two do not compete for the
       # machine; the tests below then build only what differs
-      - run: flutter build apk --debug --target-platform android-x64
+      - if: matrix.api-level == 36
+        run: flutter build apk --debug --target-platform android-x64
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
-          # With the default 2.5 GB the Android 16 emulator stopped answering
-          # part way through the run
-          ram-size: 4096M
+          ram-size: ${{ matrix.ram-size }}
           script: flutter test integration_test -d emulator-5554 --timeout 120s
 
   release-build-opens:
