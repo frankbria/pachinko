@@ -57,7 +57,7 @@ class MenuScreen extends StatelessWidget {
 
                   // Subtitle
                   Text(
-                    'Physics-based Pachinko Game',
+                    'Physics-based Pachinko',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: GameConstants.mutedColor,
                         ),

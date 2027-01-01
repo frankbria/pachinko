@@ -416,7 +416,7 @@ class GameConstants {
 }
 
 class GameStrings {
-  static const String appName = 'Pachinko Game';
+  static const String appName = 'Pachinko';
   static const String launchHintReady = 'Drag the plunger to launch';
   static const String launchHintCharging = 'Release to launch';
   static const String howToPlay = 'How to Play';
