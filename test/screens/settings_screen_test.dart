@@ -107,6 +107,11 @@ void main() {
     testWidgets(
         'given each setting changed, then the game follows at once and every choice survives a restart',
         (tester) async {
+      // Tall enough for every setting at once: the list only builds the rows
+      // near the ones showing
+      tester.view.physicalSize = const Size(2400, 3600);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
       final manager = managerOn(prefs);
       addTearDown(manager.dispose);
       await pump(tester, manager, const SettingsScreen());
@@ -132,9 +137,6 @@ void main() {
           reducedMotion: true,
           leftHanded: true);
       expect(manager.settings, chosen);
-      // The last switch is a screen below the sliders
-      await tester.scrollUntilVisible(find.text(GameStrings.volume), -100);
-      await tester.pumpAndSettle();
       expect(tester.widget<Slider>(sliderFor(GameStrings.volume)).onChanged,
           isNull,
           reason: 'the volume is for sound, which is off');
