@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,13 +8,14 @@ import 'package:pachinko_game/models/game_settings.dart';
 import 'package:pachinko_game/screens/menu_screen.dart';
 import 'package:pachinko_game/screens/settings_screen.dart';
 import 'package:pachinko_game/services/game_manager.dart';
+import 'package:pachinko_game/services/link_opener.dart';
 import 'package:pachinko_game/services/storage_service.dart';
 import 'package:pachinko_game/utils/constants.dart';
 import 'package:pachinko_game/utils/game_theme.dart';
 
 /// The settings screen: whether a ball may only be launched once no ball is
 /// in play, sound, its volume and the music's, vibration, reduced motion,
-/// the launcher's side, and the credits.
+/// the launcher's side, the credits, and the links to the policy and terms.
 ///
 /// Real objects throughout, over an in-memory SharedPreferences, so that
 /// "survives a restart" can be shown by building a second manager on the
@@ -158,6 +160,71 @@ void main() {
     await tester.scrollUntilVisible(find.text(GameStrings.credits), 100);
     expect(find.textContaining('Music by Frank Bria'), findsOneWidget);
     expect(find.textContaining('mokasza'), findsOneWidget);
+  });
+
+  group('the links to the privacy policy and the terms', () {
+    /// Answers the phone's side of the channel, and keeps what it was asked.
+    List<MethodCall> phoneAnswers(
+        WidgetTester tester, Future<Object?> Function() answer) {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(LinkOpener.channel, (call) {
+        calls.add(call);
+        return answer();
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(LinkOpener.channel, null));
+      return calls;
+    }
+
+    Future<void> tapLink(WidgetTester tester, String title) async {
+      final manager = managerOn(prefs);
+      addTearDown(manager.dispose);
+      await pump(tester, manager, const SettingsScreen());
+      await tester.scrollUntilVisible(find.text(title), 100);
+      await tester.ensureVisible(find.text(title));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (title, address) in [
+      (GameStrings.privacyPolicy, 'https://noatakgames.com/privacy-policy'),
+      (GameStrings.terms, 'https://noatakgames.com/terms-and-conditions'),
+    ]) {
+      testWidgets(
+          'given a browser, when $title is tapped, then its page is opened',
+          (tester) async {
+        final calls = phoneAnswers(tester, () async => true);
+
+        await tapLink(tester, title);
+
+        expect(calls.single.method, 'open');
+        expect(calls.single.arguments, address);
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    }
+
+    // No app opens links, the phone's side fails, and there is no other side
+    // at all, as in the browser demo
+    for (final (name, answer) in <(String, Future<Object?> Function()?)>[
+      ('no app that opens links', () async => false),
+      ('a phone that fails', () async => throw PlatformException(code: 'x')),
+      ('no phone at all', null),
+    ]) {
+      testWidgets(
+          'given $name, when a link is tapped, then the address is shown instead',
+          (tester) async {
+        if (answer != null) phoneAnswers(tester, answer);
+
+        await tapLink(tester, GameStrings.privacyPolicy);
+
+        expect(
+            find.text(GameStrings.linkNotOpened(
+                'https://noatakgames.com/privacy-policy')),
+            findsOneWidget);
+      });
+    }
   });
 
   testWidgets(

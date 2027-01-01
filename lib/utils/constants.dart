@@ -437,6 +437,19 @@ class GameStrings {
   /// Who made the music and the sounds, as the settings screen credits them.
   static const String creditLines = 'Music by Frank Bria\n'
       'Prize peg chime by mokasza, Freesound.org (CC BY 4.0)';
+
+  /// The pages Google Play requires the game to link to, on the publisher's
+  /// site. The addresses are also in the Play listing, so change both.
+  static const String privacyPolicy = 'Privacy policy';
+  static const String privacyPolicyAddress =
+      'https://noatakgames.com/privacy-policy';
+  static const String terms = 'Terms and conditions';
+  static const String termsAddress =
+      'https://noatakgames.com/terms-and-conditions';
+
+  /// What the settings screen says when no app on the phone opens links.
+  static String linkNotOpened(String address) =>
+      'No browser to open it with. The address is $address';
   static const String vibration = 'Vibration';
   static const String vibrationHint =
       'A tick for a pin, stronger for a prize peg, a high slot and the bonus';
