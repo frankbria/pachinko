@@ -132,6 +132,9 @@ void main() {
           reducedMotion: true,
           leftHanded: true);
       expect(manager.settings, chosen);
+      // The last switch is a screen below the sliders
+      await tester.scrollUntilVisible(find.text(GameStrings.volume), -100);
+      await tester.pumpAndSettle();
       expect(tester.widget<Slider>(sliderFor(GameStrings.volume)).onChanged,
           isNull,
           reason: 'the volume is for sound, which is off');
@@ -215,7 +218,15 @@ void main() {
       testWidgets(
           'given $name, when a link is tapped, then the address is shown instead',
           (tester) async {
-        if (answer != null) phoneAnswers(tester, answer);
+        if (answer != null) {
+          phoneAnswers(tester, answer);
+        } else {
+          // An empty reply is how a channel says that nobody is listening
+          tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+              LinkOpener.channel.name, (_) async => null);
+          addTearDown(() => tester.binding.defaultBinaryMessenger
+              .setMockMessageHandler(LinkOpener.channel.name, null));
+        }
 
         await tapLink(tester, GameStrings.privacyPolicy);
 
