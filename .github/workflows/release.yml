@@ -41,11 +41,18 @@ jobs:
           done
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.p12"
+          # Java reads a backslash in a properties file as an escape and drops
+          # spaces before a value, so both are escaped here
+          property() {
+            local value="${2//\\/\\\\}"
+            case "$value" in [[:space:]]*) value="\\$value" ;; esac
+            printf '%s=%s\n' "$1" "$value"
+          }
           {
-            printf 'storeFile=%s\n' "$RUNNER_TEMP/upload.p12"
-            printf 'storePassword=%s\n' "$STORE_PASSWORD"
-            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
-            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            property storeFile "$RUNNER_TEMP/upload.p12"
+            property storePassword "$STORE_PASSWORD"
+            property keyPassword "$KEY_PASSWORD"
+            property keyAlias "$KEY_ALIAS"
           } > android/key.properties
       # Play refuses a version code it has seen before. The run number rises
       # with every run of this workflow, so no one has to edit pubspec.yaml
