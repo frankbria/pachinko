@@ -1,0 +1,71 @@
+name: Release bundle
+
+# Builds the signed app bundle (AAB) that is uploaded to Google Play.
+#
+# Started by hand on master, or by pushing a tag that starts with v. Both need
+# write access to the repository. There is no pull_request trigger, and there
+# must not be one: this workflow reads the upload key.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.38.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Put the upload key in place
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          for name in KEYSTORE_B64 STORE_PASSWORD KEY_PASSWORD KEY_ALIAS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret ANDROID_UPLOAD_$name is not set"
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.p12"
+          # Java reads a backslash in a properties file as an escape and drops
+          # spaces before a value, so both are escaped here
+          property() {
+            local value="${2//\\/\\\\}"
+            case "$value" in [[:space:]]*) value="\\$value" ;; esac
+            printf '%s=%s\n' "$1" "$value"
+          }
+          {
+            property storeFile "$RUNNER_TEMP/upload.p12"
+            property storePassword "$STORE_PASSWORD"
+            property keyPassword "$KEY_PASSWORD"
+            property keyAlias "$KEY_ALIAS"
+          } > android/key.properties
+      # Play refuses a version code it has seen before. The run number rises
+      # with every run of this workflow, so no one has to edit pubspec.yaml
+      - run: flutter build appbundle --release --build-number=${{ github.run_number }}
+      - name: The bundle meets Google Play's rules
+        run: python3 tool/check_release_bundle.py build/app/outputs/bundle/release/app-release.aab
+      - name: Show who signed it
+        run: keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
+      - name: Remove the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.p12" android/key.properties
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pachinko-${{ github.run_number }}
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
