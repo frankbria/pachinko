@@ -54,12 +54,12 @@ jobs:
           if-no-files-found: ignore
 
   build:
-    # Profile mode compiles ahead of time and drops unused icons from the
-    # font, as a release does; debug builds and tests do neither, so only a
-    # build like this one finds what breaks them (#89). Profile, not release:
-    # a release needs the signing key, which is not in the repository
+    # A release build compiles ahead of time, drops unused icons from the font
+    # and shrinks the code; debug builds and tests do none of these, so only a
+    # build like this one finds what breaks them (#89). It is signed with a key
+    # made here and thrown away: the real one is used only by release.yml
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -68,4 +68,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --profile
+      - run: tool/throwaway_key.sh
+      - run: flutter build appbundle --release
+      - name: The bundle meets Google Play's rules
+        run: python3 tool/check_release_bundle.py build/app/outputs/bundle/release/app-release.aab
