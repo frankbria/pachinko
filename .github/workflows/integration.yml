@@ -46,11 +46,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - run: flutter pub get
+      # Built before the emulator starts, so that the two do not compete for the
+      # machine; the tests below then build only what differs
+      - run: flutter build apk --debug --target-platform android-x64
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
+          # With the default 2.5 GB the Android 16 emulator stopped answering
+          # part way through the run
+          ram-size: 4096M
           script: flutter test integration_test -d emulator-5554 --timeout 120s
 
   release-build-opens:
