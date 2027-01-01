@@ -36,6 +36,7 @@ import 'package:pachinko_game/services/audio_service.dart';
 import 'package:pachinko_game/services/daily_leaderboard.dart';
 import 'package:pachinko_game/services/game_manager.dart';
 import 'package:pachinko_game/services/haptics_service.dart';
+import 'package:pachinko_game/services/link_opener.dart';
 import 'package:pachinko_game/services/music_service.dart';
 import 'package:pachinko_game/services/physics_engine.dart';
 import 'package:pachinko_game/services/platform_calls.dart';
