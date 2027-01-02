@@ -2,10 +2,11 @@ name: Integration tests
 
 # The tests in integration_test/ need a device, so they run on an Android
 # emulator. That takes several times as long as the CI job, so this is not a
-# check on every pull request: it runs when the tests, the drawing code or
-# this file change, once a week, and on demand. The drawing code is there
-# because a gradient the emulator's software renderer cannot take makes the
-# emulator abort (PR #65), and nothing else in CI would notice.
+# check on every pull request: it runs when the tests, the drawing code, the
+# Android project or this file change, once a week, and on demand. The drawing
+# code is there because a gradient the emulator's software renderer cannot take
+# makes the emulator abort (PR #65), and nothing else in CI would notice. The
+# second job opens a release build, which the tests never run.
 on:
   workflow_dispatch:
   schedule:
@@ -14,6 +15,9 @@ on:
     paths:
       - 'integration_test/**'
       - 'lib/widgets/**'
+      - 'android/**'
+      - 'pubspec.lock'
+      - 'tool/smoke_test_release.sh'
       - '.github/workflows/integration.yml'
 
 permissions:
@@ -21,6 +25,45 @@ permissions:
 
 jobs:
   emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # 36 is the version the app targets, where Android draws it edge to
+        # edge behind the system bars
+        include:
+          - api-level: 34
+          # With its default 2.5 GB this emulator stopped answering part way
+          # through the run. The older one hangs when it is given more
+          - api-level: 36
+            ram-size: 4096M
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.38.1
+          channel: stable
+          cache: true
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: flutter pub get
+      # Built before the emulator starts, so that the two do not compete for the
+      # machine; the tests below then build only what differs
+      - if: matrix.api-level == 36
+        run: flutter build apk --debug --target-platform android-x64
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: google_apis
+          ram-size: ${{ matrix.ram-size }}
+          script: flutter test integration_test -d emulator-5554 --timeout 120s
+
+  release-build-opens:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -36,9 +79,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - run: flutter pub get
+      - run: tool/throwaway_key.sh
+      - run: flutter build apk --release --target-platform android-x64
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
+          api-level: 36
           arch: x86_64
           target: google_apis
-          script: flutter test integration_test -d emulator-5554 --timeout 120s
+          script: tool/smoke_test_release.sh build/app/outputs/flutter-apk/app-release.apk

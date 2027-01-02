@@ -1,5 +1,5 @@
 name: pachinko_game
-description: "A modern Pachinko idle game for Android with physics-based gameplay."
+description: "A pachinko game for Android with its own physics."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -95,12 +95,11 @@ flutter:
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 
-  # Sound effects for game audio and app icon, and the music (#118): the
+  # Sound effects for game audio, and the music (#118): the
   # game plays whichever of the four files in assets/music/ it finds
   assets:
     - assets/sounds/
     - assets/music/
-    - assets/icon/
 
   # Display face for the title, numerals and labels (SIL Open Font License,
   # see assets/fonts/OFL.txt). Static instances cut from the variable font.
@@ -141,5 +140,6 @@ flutter:
 flutter_launcher_icons:
   android: true
   image_path: "assets/icon/pachinko_app_icon.png"
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/icon/pachinko_app_icon.png"
+  adaptive_icon_background: "assets/icon/pachinko_app_icon_background.png"
+  adaptive_icon_foreground: "assets/icon/pachinko_app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/game_manager.dart';
+import '../services/link_opener.dart';
 import '../utils/constants.dart';
 import '../widgets/achievement_toast_overlay.dart';
 
 /// The game's settings: whether a ball may only be launched once no ball is
 /// in play, sound and its volume, the music's volume, vibration, reduced
-/// motion and the side the launcher is on, and the game's credits.
+/// motion and the side the launcher is on, the game's credits, and links to
+/// the privacy policy and the terms.
 ///
 /// Each choice goes through the manager ([GameManager.setSingleBallLaunch],
 /// [GameManager.updateSettings]), which applies it to the game at once and
@@ -97,8 +99,39 @@ class SettingsScreen extends StatelessWidget {
             title: Text(GameStrings.credits),
             subtitle: Text(GameStrings.creditLines),
           ),
+          const _LinkTile(
+            title: GameStrings.privacyPolicy,
+            address: GameStrings.privacyPolicyAddress,
+          ),
+          const _LinkTile(
+            title: GameStrings.terms,
+            address: GameStrings.termsAddress,
+          ),
         ],
       ),
     ));
   }
+}
+
+/// A row that opens a web page in the phone's browser. It shows the address,
+/// so that the page can be found on another device too.
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({required this.title, required this.address});
+
+  final String title;
+  final String address;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        title: Text(title),
+        subtitle: Text(address.replaceFirst('https://', '')),
+        trailing: const Icon(Icons.open_in_new),
+        onTap: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          if (!await LinkOpener.open(address)) {
+            messenger.showSnackBar(
+                SnackBar(content: Text(GameStrings.linkNotOpened(address))));
+          }
+        },
+      );
 }

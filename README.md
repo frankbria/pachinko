@@ -81,14 +81,15 @@ flutter run -d chrome
 To build it:
 
 ```bash
-# An Android app built the way a release is, without a signing key
-flutter build apk --profile
+# A release build, signed with a key that is made here and is good for nothing else
+tool/throwaway_key.sh
+flutter build appbundle --release
 
 # A web build, written to build/web
 flutter build web
 ```
 
-`flutter build apk --release` needs `android/key.properties` for signing, which is not in the repository.
+The upload key for Google Play is not in the repository. The `Release bundle` workflow signs with it, from the repository's secrets: run it on `master`, and it uploads the bundle for Play Console as an artifact.
 
 | Platform | Status |
 |----------|--------|
@@ -107,7 +108,7 @@ dart format lib test integration_test tool test_driver
 ```
 
 - **Tests.** The unit, widget and golden image tests run on every pull request. The integration tests play the game on an Android emulator: `flutter test integration_test -d emulator-5554 --timeout 120s`.
-- **CI gates**, in order: analyzer, formatting, generated mocks up to date, tests, coverage of at least 85% on the lines a pull request changes, and golden tests. A second job builds the Android app in profile mode.
+- **CI gates**, in order: analyzer, formatting, generated mocks up to date, tests, coverage of at least 85% on the lines a pull request changes, and golden tests. A second job builds the release bundle with a throwaway key and checks it against Google Play's rules: no permissions, and native libraries that work with 16 KB memory pages.
 - **Balance.** `flutter test tool/scoring_simulation_test.dart --dart-define=LEVELS=60 --dart-define=ROUNDS=20` plays whole rounds through the real generator, launcher and physics and prints where balls land, how often the bonus triggers and what rounds score. Run it before and after any change to levels, scoring or the bonus.
 - **Workflow.** Work on a branch, use conventional commits (`feat:`, `fix:`, `docs:`), and open a pull request to `master`.
 
