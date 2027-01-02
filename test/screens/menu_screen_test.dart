@@ -117,6 +117,15 @@ void main() {
       expect(find.text(GameStrings.appName), findsOneWidget);
     });
 
+    /// The owner's name for it is "Pachinko" alone, in the title and the tagline
+    testWidgets('given the menu, then it is called Pachinko, never a Game',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(createTestWidget(gameManager: mockGameManager));
+
+      expect(find.text('Pachinko'), findsOneWidget);
+      expect(find.textContaining('Game'), findsNothing);
+    });
+
     /// The title must stay on one line inside the screen at phone width,
     /// however wide the display face is.
     testWidgets(
@@ -145,7 +154,7 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(createTestWidget(gameManager: mockGameManager));
 
-      expect(find.text('Physics-based Pachinko Game'), findsOneWidget);
+      expect(find.text('Physics-based Pachinko'), findsOneWidget);
     });
 
     /// GIVEN MenuScreen is rendered

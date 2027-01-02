@@ -294,9 +294,7 @@ void main() {
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
       expect(scaffold.backgroundColor,
           anyOf(isNull, GameConstants.backgroundColor));
-      expect(
-          backgroundOf(
-              tester.element(find.text('Physics-based Pachinko Game'))),
+      expect(backgroundOf(tester.element(find.text('Physics-based Pachinko'))),
           GameConstants.backgroundColor);
     });
   });
